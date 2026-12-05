@@ -9,8 +9,8 @@ const SAVE_EXT = ".json"
 const MAX_SLOTS = 10
 const CURRENT_SAVE_VERSION = 1
 
-signal save_completed(slot: int, success: bool, error: String = "")
-signal load_completed(slot: int, success: bool, error: String = "")
+signal save_completed(slot: int, success: bool, error: String)
+signal load_completed(slot: int, success: bool, error: String)
 signal auto_save_triggered()
 
 func _ready() -> void:

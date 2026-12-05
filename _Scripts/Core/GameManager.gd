@@ -209,7 +209,7 @@ func get_save_data() -> Dictionary:
 			"is_first_run": is_first_run,
 			"game_flags": game_flags
 		},
-		"player": player_stats ? player_stats.get_save_data() : {}
+		"player": player_stats.get_save_data() if player_stats else {}
 	}
 
 func apply_save_data(data: Dictionary) -> void:

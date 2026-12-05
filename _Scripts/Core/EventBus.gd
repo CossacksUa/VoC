@@ -29,9 +29,9 @@ signal nightmare_started(nightmare_type: String)
 signal nightmare_ended(success: bool, reward_data: Dictionary)
 
 # Audio Signals
-signal play_sfx(sound_id: String, position: Vector3 = Vector3.ZERO, volume_db: float = 0.0)
-signal play_ambient(ambient_id: String, fade_time: float = 2.0)
-signal stop_ambient(ambient_id: String, fade_time: float = 2.0)
+signal play_sfx(sound_id: String, position: Vector3, volume_db: float)
+signal play_ambient(ambient_id: String, fade_time: float)
+signal stop_ambient(ambient_id: String, fade_time: float)
 
 # Interaction Signals
 signal interaction_available(interactable: Node3D, prompt: String)

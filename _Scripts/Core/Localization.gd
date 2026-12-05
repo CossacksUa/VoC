@@ -34,8 +34,8 @@ func _parse_csv(content: String) -> Dictionary:
 	var lines = content.split("\n")
 	var headers = []
 
-	for i, line in enumerate(lines):
-		line = line.strip()
+	for i in range(lines.size()):
+		var line = lines[i].strip()
 		if line.is_empty() or line.begins_with("#"):
 			continue
 
@@ -45,7 +45,7 @@ func _parse_csv(content: String) -> Dictionary:
 		else:
 			if fields.size() >= headers.size():
 				var key = fields[0]
-				var value = fields.size() > 1 ? fields[1] : ""
+				var value = fields[1] if fields.size() > 1 else ""
 				result[key] = value
 	return result
 
@@ -72,8 +72,8 @@ func _create_translation(locale: String, csv_content: String) -> Translation:
 	var lines = csv_content.split("\n")
 	var headers = []
 
-	for i, line in enumerate(lines):
-		line = line.strip()
+	for i in range(lines.size()):
+		var line = lines[i].strip()
 		if line.is_empty() or line.begins_with("#"):
 			continue
 		var fields = _parse_csv_line(line)

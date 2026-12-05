@@ -98,7 +98,7 @@ func _setup_audio() -> void:
 	if not audio_player:
 		var audio = AudioStreamPlayer3D.new()
 		audio.name = "AudioPlayer"
-		audio.stream = preload("res://_Audio/Ambient/anomaly_hum.ogg")  # Will need actual file
+		# audio.stream = preload("res://_Audio/Ambient/anomaly_hum.ogg")  # Add file later
 		audio.volume_db = -20.0
 		audio.max_distance = radius * 2.0
 		audio.attenuation_filter_cutoff_hz = 500.0

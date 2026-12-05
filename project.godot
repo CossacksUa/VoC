@@ -11,9 +11,9 @@ config_version=5
 [application]
 
 config/name="VoC"
+run/main_scene="res://_Scenes/MainMenu.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
-run/main_scene="res://_Scenes/MainMenu.tscn"
 
 [autoload]
 
@@ -35,8 +35,3 @@ window/stretch/aspect="expand"
 [rendering]
 
 rendering_device/driver.windows="d3d12"
-
-[input]
-
-# Input map will be configured via code in GameManager._ready()
-# But we can define defaults here too

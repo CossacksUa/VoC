@@ -72,7 +72,8 @@ func _show_current_line() -> void:
 			child.queue_free()
 
 	if line.choices.size() > 0:
-		for i, choice_text in enumerate(line.choices):
+		for i in range(line.choices.size()):
+			var choice_text = line.choices[i]
 			var btn = choice_button_template.duplicate()
 			btn.text = choice_text
 			btn.visible = true
