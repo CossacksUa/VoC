@@ -58,8 +58,8 @@ func _on_new_game() -> void:
 	_game_manager.hour_of_day = 6.0
 	_game_manager.current_phase = "dawn"
 	_game_manager.towers_state.clear()
-	_game_manager.discovered_locations = ["base"]
-	_game_manager.unlocked_terminal_commands = ["help", "stats", "scan", "time", "status"]
+	_game_manager.discovered_locations = ["base"] as Array[String]
+	_game_manager.unlocked_terminal_commands = ["help", "stats", "scan", "time", "status"] as Array[String]
 	_game_manager.faction_reputation = {"corporation": 0, "beastfolk": 0, "unax": 0}
 	_game_manager.tutorial_completed = false
 	_game_manager.is_first_run = true
