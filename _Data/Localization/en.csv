@@ -1,0 +1,143 @@
+# Voices of Carpathians - English Localization
+# Format: key,english
+# Use # for comments
+
+# UI - Main Menu
+menu_continue,CONTINUE
+menu_new_game,NEW GAME
+menu_settings,SETTINGS
+menu_quit,QUIT
+menu_version,v0.1.0-alpha | Godot 4.7
+
+# UI - Terminal
+terminal_welcome,POLARIS HORIZON TERMINAL v2.4.1
+terminal_help_hint,Type 'help' for available commands.
+terminal_prompt,root@vostok-7:~$
+terminal_unknown_command,Unknown command: '%s'. Type 'help'.
+terminal_command_error,ERROR: Command '%s' failed: %s
+
+# Terminal - Help
+help_header,AVAILABLE COMMANDS:
+help_footer,Navigation: UP/DOWN arrows for history
+
+# Terminal - Stats
+stats_header,PLAYER VITALS:
+stats_health,Health
+stats_hunger,Hunger
+stats_thirst,Thirst
+stats_sleep,Sleep
+stats_stress,Stress
+stats_sanity,Sanity
+
+# Terminal - Scan
+scan_start,SCANNING SECTOR...
+scan_complete,SCAN COMPLETE
+scan_result_sector_clear,Sector clear. No anomalies detected.
+scan_result_signal_nominal,Signal strength: NOMINAL
+scan_result_towers,Nearby towers: %d
+scan_result_fauna,Fauna traces: %s
+scan_result_atmosphere,Atmospheric conditions: %s
+
+# Terminal - Time
+time_current,CURRENT TIME: %s (Day %d, %s)
+time_day_length,Day length: %.1f real minutes
+
+# Terminal - Status
+status_header,TOWER STATUS:
+status_operational,OPERATIONAL
+status_degraded,DEGRADED
+status_module_online,ONLINE
+status_module_offline,OFFLINE
+status_locations,DISCOVERED LOCATIONS: %s
+
+# Terminal - Order
+order_usage,Usage: order <item_id> [count]
+order_available,Available: ration, water, medkit, battery, filter, comp_electronic, comp_mechanical
+order_placing,PLACING ORDER: %s x%d
+order_delivery,Estimated delivery: 5-15 minutes
+order_cost,Cost deducted from corporate account.
+
+# Terminal - Repair
+repair_usage,Usage: repair <tower_id> <module>
+repair_modules,Modules: power, antenna, sensor
+repair_unknown_tower,Unknown tower: %s
+repair_invalid_module,Invalid module: %s
+repair_diagnostic,INITIATING REMOTE DIAGNOSTIC: %s - %s
+repair_dispatch,Dispatching repair drone...
+
+# Terminal - Logs
+logs_header,SYSTEM LOGS (last 10):
+
+# Terminal - Travel
+travel_usage,Usage: travel <location_id>
+travel_discovered,Discovered: %s
+travel_initiated,FAST TRAVEL INITIATED: %s
+travel_warning,Warning: Time advances during travel.
+
+# Terminal - Clear/Version
+version_info,VoC Alpha v%s
+version_engine,Godot 4.7 | Forward+ | Jolt Physics
+
+# HUD - Notifications
+hud_anomaly_detected,ANOMALY DETECTED: %s
+hud_anomaly_cleared,Anomaly zone cleared
+hud_vital_critical,VITAL SIGNS CRITICAL
+hud_pickup_item,Picked up: %s
+hud_inventory_full,Inventory full!
+hud_tower_repaired,%s REPAIRED successfully.
+hud_tower_damaged,WARNING: %s %s DAMAGED (%s)
+hud_tower_already_online,%s already operational.
+hud_diagnostic_required,REQUIRED PARTS:
+hud_diagnostic_hint,Use 'repair %s <module>' on terminal or interact with part in inventory.
+hud_all_nominal,All systems nominal.
+
+# Items
+item_ration,Standard Ration
+item_ration_desc,Calorie-dense military ration. Tastes like cardboard.
+item_water,Water Bottle
+item_water_desc,Purified water in a collapsible bottle.
+item_medkit,Basic Medkit
+item_medkit_desc,Standard issue trauma kit. Stabilizes minor wounds.
+item_antipsychotics,Antipsychotics
+item_antipsychotics_desc,Suppresses neural hyperactivity. Reduces stress significantly.
+item_battery,High-Capacity Battery
+item_battery_desc,Powers scanners, terminals, drones. Rechargeable at base.
+item_filter,Gas Mask Filter
+item_filter_desc,Activated charcoal filter. Lasts ~4 hours in contaminated zones.
+item_comp_electronic,Electronic Components
+item_comp_electronic_desc,Circuit boards, chips, capacitors. Essential for repairs.
+item_comp_mechanical,Mechanical Parts
+item_comp_mechanical_desc,Gears, bearings, hydraulic seals. For structural repairs.
+
+# Interaction
+interact_pickup,[E] Pick up %s
+interact_diagnose,[E] Diagnose %s
+interact_terminal,[E] Access Terminal
+interact_sleep,[E] Sleep
+interact_workbench,[E] Craft
+
+# World - Anomaly Types
+anomaly_spatial,Spatial Distortion
+anomaly_temporal,Temporal Rift
+anomaly_psychic,Psychic Resonance
+anomaly_radiation,Radiation Zone
+
+# Gameplay
+day_dawn,Dawn
+day_day,Day
+day_dusk,Dusk
+day_night,Night
+
+# Factions
+faction_corporation,Polaris Horizon
+faction_beastfolk,Beastfolk
+faction_unax,U.N.A.X.
+faction_mutants,Mutants
+
+# Tutorial/Hints
+hint_welcome,Welcome to Tysa-7. Check terminal for daily objectives.
+hint_stress_high,Stress critical. Find shelter and rest.
+hint_anomaly_near,Anomaly nearby. Equipment malfunctioning.
+hint_tower_repair,Approach tower to diagnose and repair modules.
+hint_drone_order,Order supplies via terminal. Delivery takes time.
+hint_save,F5 - Quick Save | F9 - Quick Load

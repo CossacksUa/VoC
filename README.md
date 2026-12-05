@@ -9,11 +9,13 @@ This is the initial prototype structure for the vertical slice. The following sy
 
 ### ✅ Core Systems (P0)
 - **EventBus** — Global signal bus for decoupled communication
-- **GameManager** — Game state, time, towers, progression, save slots
-- **SaveSystem** — JSON-based save/load with multiple slots
+- **GameManager** — Game state, time, towers, progression, save slots, flags system
+- **SaveSystem** — JSON-based save/load with multiple slots, versioning, auto-save
+- **Localization** — CSV-based with TranslationServer, runtime language switching (EN/UK ready)
+- **DialogueSystem** — Witcher 3/Skyrim style short dialogues with choices & consequences
 - **PlayerController** — FPS movement (walk/sprint/crouch/jump), head bob, lean, stamina, interaction raycast
 - **PlayerStats** — Resource with Health, Hunger, Thirst, Sleep, Stress, Sanity + drain rates
-- **TerminalSystem** — World-space CLI with commands: `help`, `stats`, `scan`, `time`, `status`, `order`, `repair`, `logs`, `travel`, `clear`, `version`
+- **TerminalSystem** — World-space CLI with commands: `help`, `stats`, `scan`, `time`, `status`, `order`, `repair`, `logs`, `travel`, `clear`, `version`, `dialogue`
 - **TimeOfDay** — Dynamic lighting, sky, fog, volumetric based on game hour
 
 ### ✅ World Systems (P1)
@@ -24,9 +26,9 @@ This is the initial prototype structure for the vertical slice. The following sy
 ### 📁 Project Structure
 ```
 vo-c/
-├── _Scenes/           # MainMenu, Base (test scene)
+├── _Scenes/           # MainMenu, Base, DialogueUI
 ├── _Scripts/
-│   ├── Core/          # EventBus, GameManager, SaveSystem
+│   ├── Core/          # EventBus, GameManager, SaveSystem, Localization, DialogueSystem
 │   ├── Player/        # PlayerController, PlayerStats
 │   ├── UI/            # TerminalSystem, MainMenu
 │   ├── World/         # TowerNode, AnomalyZone, ItemPickup
@@ -38,7 +40,13 @@ vo-c/
 │   └── _Textures/     # (empty)
 ├── _Audio/            # Ambient, SFX, Music, Voice folders
 ├── _UI/               # Fonts, Icons folders
-└── _Data/             # Items, Recipes, Events, Towers (Resource .tres files)
+└── _Data/
+    ├── Items/         # ItemData.gd + factory methods
+    ├── Recipes/       # CraftingRecipe.tres (to create)
+    ├── Events/        # RandomEvent.tres (to create)
+    ├── Towers/        # TowerConfig.tres (to create)
+    ├── Localization/  # en.csv, uk.csv (future)
+    └── Dialogues/     # .tres dialogue resources
 ```
 
 ---
@@ -81,16 +89,17 @@ Or change the font reference in `Terminal.tscn` to a system font.
 ### 5. Terminal Commands
 Walk to the terminal (green screen on table), press **T**:
 ```
-help          - Show all commands
-stats         - Player vitals
-scan          - Scan area
-time          - Current game time
-status        - Tower status
-order ration  - Order supplies (5-15 min delivery)
-repair tower_alpha power  - Repair tower module
-logs          - System logs
-travel base   - Fast travel (not implemented)
-clear         - Clear terminal
+help                    - Show all commands
+stats                   - Player vitals
+scan                    - Scan area
+time                    - Current game time
+status                  - Tower status
+order ration            - Order supplies (5-15 min delivery)
+repair tower_alpha power - Repair tower module
+logs                    - System logs
+travel base             - Fast travel (not implemented)
+clear                   - Clear terminal
+dialogue intro_contact  - Test dialogue system
 ```
 
 ---
@@ -182,6 +191,7 @@ git commit -m "Initial vertical slice structure"
 - [ ] Main menu "Continue" needs save detection
 - [ ] No post-processing setup in Base.tscn
 - [ ] TimeOfDay not bound to Base scene Environment
+- [ ] AnomalyZone test uses ItemPickup prefab (fix in Base.tscn)
 
 ---
 

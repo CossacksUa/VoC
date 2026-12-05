@@ -30,6 +30,9 @@ var is_first_run: bool = true
 var tutorial_completed: bool = false
 var nightmare_occurred_today: bool = false
 
+# Game Flags (for dialogue consequences, quest progression, etc.)
+var game_flags: Dictionary = {}
+
 # ===== SIGNALS =====
 signal game_initialized()
 signal day_advanced(new_day: int)
@@ -178,6 +181,17 @@ func change_reputation(faction: String, amount: int) -> void:
 		faction_reputation[faction] = clamp(faction_reputation[faction] + amount, -100, 100)
 		reputation_changed.emit(faction, faction_reputation[faction])
 
+# ===== FLAGS SYSTEM =====
+func set_flag(flag_name: String, value: Variant) -> void:
+	game_flags[flag_name] = value
+	EventBus.emit_signal("game_flag_changed", flag_name, value)
+
+func get_flag(flag_name: String, default: Variant = false) -> Variant:
+	return game_flags.get(flag_name, default)
+
+func has_flag(flag_name: String) -> bool:
+	return game_flags.has(flag_name)
+
 # ===== SAVE/LOAD =====
 func get_save_data() -> Dictionary:
 	return {
@@ -192,7 +206,8 @@ func get_save_data() -> Dictionary:
 		"reputation": faction_reputation,
 		"flags": {
 			"tutorial_completed": tutorial_completed,
-			"is_first_run": is_first_run
+			"is_first_run": is_first_run,
+			"game_flags": game_flags
 		},
 		"player": player_stats ? player_stats.get_save_data() : {}
 	}
@@ -209,6 +224,7 @@ func apply_save_data(data: Dictionary) -> void:
 	var flags = data.get("flags", {})
 	tutorial_completed = flags.get("tutorial_completed", false)
 	is_first_run = flags.get("is_first_run", true)
+	game_flags = flags.get("game_flags", {})
 
 	_update_phase()
 

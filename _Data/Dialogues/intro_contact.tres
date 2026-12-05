@@ -1,0 +1,25 @@
+[gd_resource type="DialogueData" load_steps=2 format=3 uid://bk5qz8x2j9v7v]
+
+[ext_resource type="Resource" path="res://_Scripts/Core/DialogueSystem.gd" id="1_0"]
+
+[resource]
+dialogue_id = "intro_contact"
+lines = [
+[ext_resource type="Resource" path="res://_Scripts/Core/DialogueSystem.gd" id="1_0" subresource="DialogueLine_0"],
+[ext_resource type="Resource" path="res://_Scripts/Core/DialogueSystem.gd" id="1_0" subresource="DialogueLine_1"]
+]
+
+[subresource type="DialogueLine" id="DialogueLine_0"]
+speaker = "CURATOR"
+text = "Employee 847. Status report. Tower Bravo shows power fluctuations. Investigate immediately."
+choices = ["Understood. Heading out.", "What caused the fluctuation?", "Request drone support first."]
+choice_consequences = {
+0: {"flags": {"tutorial_mission_started": true}},
+1: {"reputation": {"corporation": 5}, "flags": {"knows_fluctuation_cause": true}},
+2: {"reputation": {"corporation": -5}, "items": [{"item_id": "item_battery", "count": 1}]}
+}
+
+[subresource type="DialogueLine" id="DialogueLine_1"]
+speaker = "CURATOR"
+text = "Good. Report back when complete. Polaris Horizon out."
+choices = []

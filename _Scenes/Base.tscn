@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3 uid://bk5qz8x2j9v7p]
+[gd_scene load_steps=10 format=3 uid://bk5qz8x2j9v7p]
 
 [ext_resource type="Script" path="res://_Scripts/Player/PlayerController.gd" id="1_0"]
 [ext_resource type="Script" path="res://_Scripts/UI/TerminalSystem.gd" id="2_0"]
@@ -8,11 +8,16 @@
 [ext_resource type="Script" path="res://_Scripts/World/AnomalyZone.gd" id="6_0"]
 [ext_resource type="Script" path="res://_Scripts/Systems/TimeOfDay.gd" id="7_0"]
 [ext_resource type="PackedScene" path="res://_Art/_Prefabs/ItemPickup.tscn" id="8_0"]
+[ext_resource type="PackedScene" path="res://_Art/_Prefabs/AnomalyZone.tscn" id="10_0"]
+[ext_resource type="PackedScene" path="res://_Scenes/DialogueUI.tscn" id="9_0"]
 
 [node name="Base" type="Node3D"]
 
 [node name="Environment" type="WorldEnvironment" parent="."]
 environment = ExtResource("7_0")
+
+[node name="DialogueUI" type="Node3D" parent="."]
+instance = ExtResource("9_0")
 
 [node name="Ground" type="StaticBody3D" parent="."]
 collision_layer = 1
@@ -105,21 +110,23 @@ material = StandardMaterial3D {
 }
 
 [node name="Terminal" type="Node3D" parent="BaseBuilding"]
+instance = ExtResource("3_0")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 2.2, -3)
 
-[node name="PlayerStart" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 3)
-
 [node name="TowerAlpha" type="Node3D" parent="."]
+instance = ExtResource("4_0")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 200, 0, 0)
 
 [node name="TowerBravo" type="Node3D" parent="."]
+instance = ExtResource("4_0")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -150, 0, 300)
 
 [node name="TowerCharlie" type="Node3D" parent="."]
+instance = ExtResource("4_0")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -250)
 
 [node name="AnomalyZone_Test" type="Node3D" parent="."]
+instance = ExtResource("10_0")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100, 0, 100)
 
 [node name="TestItems" type="Node3D" parent="."]
