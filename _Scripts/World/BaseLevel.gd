@@ -29,7 +29,7 @@ func _spawn_player() -> void:
 	if player_script:
 		var player = player_script.new()
 		player.name = "Player"
-		player.global_position = Vector3(0, 2, 0)  # Spawn at base entrance
+		player.position = Vector3(0, 2, 0)  # Use local position to avoid "not in tree" warning
 		add_child(player)
 
 		# PlayerController._setup_camera() creates camera if missing

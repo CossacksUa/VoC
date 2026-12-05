@@ -171,9 +171,9 @@ func _handle_movement_input(delta: float) -> void:
 	# Lean input
 	_lean_target = 0.0
 	if Input.is_action_pressed("move_left") and not Input.is_action_pressed("move_right"):
-		_lean_target = -1.0
+		_lean_target = 1.0   # Lean right when moving left (into turn)
 	elif Input.is_action_pressed("move_right") and not Input.is_action_pressed("move_left"):
-		_lean_target = 1.0
+		_lean_target = -1.0  # Lean left when moving right (into turn)
 
 func _target_crouch_height() -> void:
 	var target_height = _crouch_height if _is_crouching else _stand_height
