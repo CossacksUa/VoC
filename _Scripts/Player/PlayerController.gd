@@ -88,8 +88,13 @@ func _ready() -> void:
 func _setup_camera() -> void:
 	if not camera:
 		var cam = get_node_or_null("Camera3D") or get_node_or_null("Pivot/Camera3D")
-		if cam:
-			camera = cam
+		if not cam:
+			# Create camera if not exists
+			cam = Camera3D.new()
+			cam.name = "Camera3D"
+			cam.position = Vector3(0, 1.7, 0)
+			add_child(cam)
+		camera = cam
 	if camera:
 		camera.make_current()
 

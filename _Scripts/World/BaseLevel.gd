@@ -1,6 +1,6 @@
 extends Node3D
 
-## Base Level - Handles environment setup and material creation
+## Base Level - Handles environment setup, material creation, and player spawning
 
 @onready var environment: WorldEnvironment = get_node("Environment")
 @onready var ground: StaticBody3D = get_node("Ground")
@@ -20,6 +20,31 @@ func _ready() -> void:
 	_setup_ground_material(ground_mesh)
 	_setup_building_materials()
 	_apply_time_of_day()
+
+	# Spawn player
+	_spawn_player()
+
+func _spawn_player() -> void:
+	var player_script = preload("res://_Scripts/Player/PlayerController.gd")
+	if player_script:
+		var player = player_script.new()
+		player.name = "Player"
+		player.global_position = Vector3(0, 2, 0)  # Spawn at base entrance
+		add_child(player)
+
+		# PlayerController._setup_camera() creates camera if missing
+		# PlayerController._setup_collision() creates collision if missing
+		# PlayerController._setup_interaction_raycast() creates raycast if missing
+
+		# Set player reference in GameManager
+		var gm = get_node("/root/GameManager")
+		if gm:
+			gm.player_node = player
+
+		# Create player stats if not exists
+		if not gm.player_stats:
+			gm.player_stats = preload("res://_Scripts/Player/PlayerStats.gd").new()
+			player.player_stats = gm.player_stats
 
 func _setup_ground_collision(ground_shape: CollisionShape3D) -> void:
 	if ground_shape:
