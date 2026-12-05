@@ -2,9 +2,9 @@ extends Node3D
 
 ## Base Level - Handles environment setup and material creation
 
-@onready var environment: WorldEnvironment = %Environment
-@onready var ground: StaticBody3D = %Ground
-@onready var base_building: Node3D = %BaseBuilding
+@onready var environment: WorldEnvironment = get_node("Environment")
+@onready var ground: StaticBody3D = get_node("Ground")
+@onready var base_building: Node3D = get_node("BaseBuilding")
 
 var time_of_day: TimeOfDay
 
