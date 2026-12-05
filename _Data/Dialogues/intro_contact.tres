@@ -1,4 +1,4 @@
-[gd_resource type="DialogueData" load_steps=2 format=3 uid://bk5qz8x2j9v7v]
+[gd_resource type="DialogueData" load_steps=2 format=3]
 
 [ext_resource type="Resource" path="res://_Scripts/Core/DialogueSystem.gd" id="1_0"]
 

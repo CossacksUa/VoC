@@ -16,70 +16,70 @@
 script = ExtResource("11_0")
 
 [node name="Environment" type="WorldEnvironment" parent="."]
-name = "Environment"
+name = "%Environment"
 environment = ExtResource("7_0")
 
 [node name="DialogueUI" type="Node3D" parent="."]
 instance = ExtResource("9_0")
 
 [node name="Ground" type="StaticBody3D" parent="."]
-name = "Ground"
+name = "%Ground"
 collision_layer = 1
 collision_mask = 1
 
 [node name="GroundShape" type="CollisionShape3D" parent="Ground"]
-name = "GroundShape"
+name = "%GroundShape"
 
 [node name="GroundMesh" type="MeshInstance3D" parent="Ground"]
-name = "GroundMesh"
+name = "%GroundMesh"
 
 [node name="BaseBuilding" type="Node3D" parent="."]
-name = "BaseBuilding"
+name = "%BaseBuilding"
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 
 [node name="Floor" type="CSGBox3D" parent="BaseBuilding"]
-name = "Floor"
+name = "%Floor"
 operation = 0
 size = Vector3(20, 0.3, 15)
 
 [node name="Wall_Back" type="CSGBox3D" parent="BaseBuilding"]
-name = "Wall_Back"
+name = "%Wall_Back"
 operation = 0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, -7.35)
 size = Vector3(20, 5, 0.3)
 
 [node name="Wall_Left" type="CSGBox3D" parent="BaseBuilding"]
-name = "Wall_Left"
+name = "%Wall_Left"
 operation = 0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.85, 2.5, 0)
 size = Vector3(0.3, 5, 15)
 
 [node name="Wall_Right" type="CSGBox3D" parent="BaseBuilding"]
-name = "Wall_Right"
+name = "%Wall_Right"
 operation = 0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.85, 2.5, 0)
 size = Vector3(0.3, 5, 15)
 
 [node name="Wall_Front" type="CSGBox3D" parent="BaseBuilding"]
-name = "Wall_Front"
+name = "%Wall_Front"
 operation = 0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 7.35)
 size = Vector3(10, 5, 0.3)
 
 [node name="Doorway" type="CSGBox3D" parent="BaseBuilding"]
-name = "Doorway"
+name = "%Doorway"
 operation = 1
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 7.35)
 size = Vector3(2, 2.5, 0.5)
 
 [node name="Roof" type="CSGBox3D" parent="BaseBuilding"]
-name = "Roof"
+name = "%Roof"
 operation = 0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.15, 0)
 size = Vector3(20.6, 0.3, 15.6)
 
 [node name="TerminalTable" type="CSGBox3D" parent="BaseBuilding"]
-name = "TerminalTable"
+name = "%TerminalTable"
 operation = 0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 1.0, -3)
 size = Vector3(2, 1, 1)
