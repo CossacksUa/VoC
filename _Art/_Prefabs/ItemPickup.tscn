@@ -1,4 +1,4 @@
-[gd_scene load_steps=3 format=3 uid://bk5qz8x2j9v7r]
+[gd_scene load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://_Scripts/World/ItemPickup.gd" id="1_0"]
 
@@ -10,25 +10,16 @@ collision_mask = 1
 mass = 0.5
 
 [node name="MeshInstance" type="MeshInstance3D" parent="."]
-mesh = BoxMesh {
-	size = Vector3(0.3, 0.3, 0.3)
-}
-material_override = StandardMaterial3D {
-	albedo_color = Color(0.8, 0.6, 0.2, 1)
-	roughness = 0.4
-	metallic = 0.1
-}
 
 [node name="InteractionArea" type="Area3D" parent="."]
+name = "InteractionArea"
 collision_layer = 0
 collision_mask = 1
 monitorable = true
 monitoring = true
 
 [node name="CollisionShape" type="CollisionShape3D" parent="InteractionArea"]
-shape = SphereShape3D {
-	radius = 1.5
-}
+name = "CollisionShape"
 
 [node name="Label" type="Label3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)

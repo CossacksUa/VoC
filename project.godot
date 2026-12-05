@@ -21,7 +21,6 @@ EventBus="*res://_Scripts/Core/EventBus.gd"
 GameManager="*res://_Scripts/Core/GameManager.gd"
 SaveSystem="*res://_Scripts/Core/SaveSystem.gd"
 Localization="*res://_Scripts/Core/Localization.gd"
-DialogueSystem="*res://_Scripts/Core/DialogueSystem.gd"
 
 [display]
 

@@ -55,6 +55,10 @@ var _stand_height = 1.8
 var _interaction_raycast: RayCast3D
 var _camera_pivot: Node3D
 
+@onready var _game_manager = get_node("/root/GameManager")
+@onready var _event_bus = get_node("/root/EventBus")
+@onready var _save_system = get_node("/root/SaveSystem")
+
 signal interacted(target: Node3D, action: String)
 signal stamina_changed(current: float, max: float)
 
@@ -64,24 +68,28 @@ func _ready() -> void:
 	_setup_collision()
 
 	# Register with GameManager
-	if GameManager:
-		GameManager.player_node = self
+	if _game_manager:
+		_game_manager.player_node = self
 		if player_stats:
-			GameManager.player_stats = player_stats
+			_game_manager.player_stats = player_stats
 		else:
 			player_stats = PlayerStats.new()
-			GameManager.player_stats = player_stats
+			_game_manager.player_stats = player_stats
 
 	_original_camera_y = camera.position.y if camera else 0.0
-	_stand_height = shape.height if shape else 1.8
+	var col_shape_node = get_node_or_null("CollisionShape3D")
+	var collision_shape = col_shape_node.shape if col_shape_node else null
+	_stand_height = collision_shape.height if collision_shape else 1.8
 	_crouch_height = _stand_height * 0.5
 
-	EventBus.connect("game_paused", _on_game_paused.bind())
-	EventBus.connect("game_loaded", _on_game_loaded.bind())
+	_event_bus.connect("game_paused", _on_game_paused.bind())
+	_event_bus.connect("game_loaded", _on_game_loaded.bind())
 
 func _setup_camera() -> void:
 	if not camera:
-		camera = get_node_or_null("Camera3D") or get_node_or_null("Pivot/Camera3D")
+		var cam = get_node_or_null("Camera3D") or get_node_or_null("Pivot/Camera3D")
+		if cam:
+			camera = cam
 	if camera:
 		camera.make_current()
 
@@ -94,7 +102,8 @@ func _setup_interaction_raycast() -> void:
 
 func _setup_collision() -> void:
 	# Ensure we have a CollisionShape3D (CapsuleShape3D)
-	if not shape:
+	var col_shape_node = get_node_or_null("CollisionShape3D")
+	if not col_shape_node:
 		var capsule = CapsuleShape3D.new()
 		capsule.radius = 0.4
 		capsule.height = 1.0
@@ -104,7 +113,8 @@ func _setup_collision() -> void:
 
 func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("pause"):
-		EventBus.emit_signal("game_paused", not GameManager.is_paused() if GameManager.has_method("is_paused") else true)
+		var is_paused = _game_manager.get_flag("game_paused", false) if _game_manager else false
+		_event_bus.emit_signal("game_paused", not is_paused)
 
 	_handle_movement_input(delta)
 	_handle_stamina(delta)
@@ -161,12 +171,14 @@ func _handle_movement_input(delta: float) -> void:
 		_lean_target = 1.0
 
 func _target_crouch_height() -> void:
-	var target_height = _is_crouching ? _crouch_height : _stand_height
-	if shape and abs(shape.height - target_height) > 0.01:
-		shape.height = lerp(shape.height, target_height, 0.2)
+	var target_height = _crouch_height if _is_crouching else _stand_height
+	var col_shape_node = get_node_or_null("CollisionShape3D")
+	var collision_shape = col_shape_node.shape if col_shape_node else null
+	if collision_shape and abs(collision_shape.height - target_height) > 0.01:
+		collision_shape.height = lerp(collision_shape.height, target_height, 0.2)
 		# Adjust camera height
 		if camera:
-			var cam_target_y = _original_camera_y * (shape.height / _stand_height)
+			var cam_target_y = _original_camera_y * (collision_shape.height / _stand_height)
 			camera.position.y = lerp(camera.position.y, cam_target_y, 0.2)
 
 func _handle_stamina(delta: float) -> void:
@@ -192,8 +204,8 @@ func _apply_movement(delta: float) -> void:
 		_velocity.y = 0.0
 
 	# Horizontal movement with acceleration
-	var accel_rate = is_on_floor() ? accel : air_accel
-	var decel_rate = is_on_floor() ? decel : air_decel
+	var accel_rate = accel if is_on_floor() else air_accel
+	var decel_rate = decel if is_on_floor() else air_decel
 
 	var horizontal_vel = Vector3(_velocity.x, 0, _velocity.z)
 	var target_horizontal = _target_velocity
@@ -216,7 +228,7 @@ func _update_head_bob(delta: float) -> void:
 		_head_bob_timer = 0.0
 		return
 
-	var speed_mult = _is_sprinting ? head_bob_sprint_mult : 1.0
+	var speed_mult = head_bob_sprint_mult if _is_sprinting else 1.0
 	var bob_speed = head_bob_speed * speed_mult * (velocity.length() / sprint_speed)
 	_head_bob_timer += delta * bob_speed
 
@@ -258,24 +270,24 @@ func _check_interaction() -> void:
 				prompt = collider.get_interaction_prompt() if collider.has_method("get_interaction_prompt") else "[E] Interact"
 
 	if interactable:
-		EventBus.emit_signal("interaction_available", interactable, prompt)
+		_event_bus.emit_signal("interaction_available", interactable, prompt)
 		if Input.is_action_just_pressed("interact"):
 			interactable.interact(self)
 			interacted.emit(interactable, "use")
 	else:
-		EventBus.emit_signal("interaction_unavailable", null)
+		_event_bus.emit_signal("interaction_unavailable", null)
 
 func _unhandled_input(event: InputEvent) -> void:
 	# Terminal toggle
 	if event is InputEventKey and event.pressed and event.keycode == KEY_T:
-		EventBus.emit_signal("terminal_command_entered", "toggle", [])
+		_event_bus.emit_signal("terminal_command_entered", "toggle", [])
 
 	# Quick save/load
 	if event is InputEventKey and event.pressed:
 		if event.keycode == KEY_F5:
-			SaveSystem.quick_save()
+			_save_system.quick_save()
 		elif event.keycode == KEY_F9:
-			SaveSystem.quick_load()
+			_save_system.quick_load()
 
 func _on_game_paused(paused: bool) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if not paused else Input.MOUSE_MODE_VISIBLE
@@ -291,14 +303,14 @@ func get_save_data() -> Dictionary:
 		"position": global_position,
 		"rotation": global_rotation,
 		"stamina": stamina,
-		"stats": player_stats ? {
+		"stats": {
 			"health": player_stats.health,
 			"hunger": player_stats.hunger,
 			"thirst": player_stats.thirst,
 			"sleep": player_stats.sleep,
 			"stress": player_stats.stress,
 			"sanity": player_stats.sanity
-		} : {}
+		} if player_stats else {}
 	}
 
 func apply_save_data(data: Dictionary) -> void:

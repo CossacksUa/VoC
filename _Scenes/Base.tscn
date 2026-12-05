@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3 uid://bk5qz8x2j9v7p]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://_Scripts/Player/PlayerController.gd" id="1_0"]
 [ext_resource type="Script" path="res://_Scripts/UI/TerminalSystem.gd" id="2_0"]
@@ -10,104 +10,79 @@
 [ext_resource type="PackedScene" path="res://_Art/_Prefabs/ItemPickup.tscn" id="8_0"]
 [ext_resource type="PackedScene" path="res://_Art/_Prefabs/AnomalyZone.tscn" id="10_0"]
 [ext_resource type="PackedScene" path="res://_Scenes/DialogueUI.tscn" id="9_0"]
+[ext_resource type="Script" path="res://_Scripts/World/BaseLevel.gd" id="11_0"]
 
 [node name="Base" type="Node3D"]
+script = ExtResource("11_0")
 
 [node name="Environment" type="WorldEnvironment" parent="."]
+name = "Environment"
 environment = ExtResource("7_0")
 
 [node name="DialogueUI" type="Node3D" parent="."]
 instance = ExtResource("9_0")
 
 [node name="Ground" type="StaticBody3D" parent="."]
+name = "Ground"
 collision_layer = 1
 collision_mask = 1
 
 [node name="GroundShape" type="CollisionShape3D" parent="Ground"]
-shape = BoxShape3D {
-	size = Vector3(200, 1, 200)
-}
+name = "GroundShape"
 
 [node name="GroundMesh" type="MeshInstance3D" parent="Ground"]
-mesh = PlaneMesh {
-	size = Vector2(200, 200)
-	subdivide_width = 20
-	subdivide_depth = 20
-}
-material_override = StandardMaterial3D {
-	albedo_color = Color(0.2, 0.25, 0.15, 1)
-	roughness = 0.9
-}
+name = "GroundMesh"
 
 [node name="BaseBuilding" type="Node3D" parent="."]
+name = "BaseBuilding"
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 
 [node name="Floor" type="CSGBox3D" parent="BaseBuilding"]
+name = "Floor"
 operation = 0
 size = Vector3(20, 0.3, 15)
-material = StandardMaterial3D {
-	albedo_color = Color(0.15, 0.15, 0.18, 1)
-	roughness = 0.8
-}
 
 [node name="Wall_Back" type="CSGBox3D" parent="BaseBuilding"]
+name = "Wall_Back"
 operation = 0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, -7.35)
 size = Vector3(20, 5, 0.3)
-material = StandardMaterial3D {
-	albedo_color = Color(0.12, 0.12, 0.15, 1)
-	roughness = 0.7
-}
 
 [node name="Wall_Left" type="CSGBox3D" parent="BaseBuilding"]
+name = "Wall_Left"
 operation = 0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.85, 2.5, 0)
 size = Vector3(0.3, 5, 15)
-material = StandardMaterial3D {
-	albedo_color = Color(0.12, 0.12, 0.15, 1)
-	roughness = 0.7
-}
 
 [node name="Wall_Right" type="CSGBox3D" parent="BaseBuilding"]
+name = "Wall_Right"
 operation = 0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.85, 2.5, 0)
 size = Vector3(0.3, 5, 15)
-material = StandardMaterial3D {
-	albedo_color = Color(0.12, 0.12, 0.15, 1)
-	roughness = 0.7
-}
 
 [node name="Wall_Front" type="CSGBox3D" parent="BaseBuilding"]
+name = "Wall_Front"
 operation = 0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 7.35)
 size = Vector3(10, 5, 0.3)
-material = StandardMaterial3D {
-	albedo_color = Color(0.12, 0.12, 0.15, 1)
-	roughness = 0.7
-}
 
 [node name="Doorway" type="CSGBox3D" parent="BaseBuilding"]
+name = "Doorway"
 operation = 1
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 7.35)
 size = Vector3(2, 2.5, 0.5)
 
 [node name="Roof" type="CSGBox3D" parent="BaseBuilding"]
+name = "Roof"
 operation = 0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.15, 0)
 size = Vector3(20.6, 0.3, 15.6)
-material = StandardMaterial3D {
-	albedo_color = Color(0.1, 0.1, 0.12, 1)
-	roughness = 0.9
-}
 
 [node name="TerminalTable" type="CSGBox3D" parent="BaseBuilding"]
+name = "TerminalTable"
 operation = 0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 1.0, -3)
 size = Vector3(2, 1, 1)
-material = StandardMaterial3D {
-	albedo_color = Color(0.18, 0.18, 0.2, 1)
-	roughness = 0.6
-}
 
 [node name="Terminal" type="Node3D" parent="BaseBuilding"]
 instance = ExtResource("3_0")

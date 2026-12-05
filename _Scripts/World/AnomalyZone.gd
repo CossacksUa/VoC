@@ -28,11 +28,11 @@ func _ready() -> void:
 	body_exited.connect(_on_body_exited.bind())
 
 	# Initial state
-	_monitoring = false
+	monitoring = false
 	_effect_intensity = 0.0
 
 func _setup_collision() -> void:
-	if not collision_shape:
+	if collision_shape:
 		var sphere = SphereShape3D.new()
 		sphere.radius = radius
 		collision_shape.shape = sphere
@@ -52,6 +52,8 @@ func _setup_visuals() -> void:
 		vfx.lifetime = 2.0
 		vfx.one_shot = false
 		vfx.local_coords = false
+		vfx.emission_shape = 1  # GPUParticles3D.EMISSION_SHAPE_SPHERE
+		vfx.emission_sphere_radius = radius * 0.8
 		add_child(vfx)
 		visual_effect_node = vfx
 
@@ -69,12 +71,19 @@ func _setup_visuals() -> void:
 func _configure_spatial_distortion() -> void:
 	if visual_effect_node is GPUParticles3D:
 		var p = visual_effect_node
-		p.emission_shape = GPUParticles3D.EMISSION_SHAPE_SPHERE
+		p.emission_shape = 1  # GPUParticles3D.EMISSION_SHAPE_SPHERE
 		p.emission_sphere_radius = radius * 0.8
 		p.initial_velocity = Vector3(0, 0.5, 0)
 		p.scale_amount = 0.5
-		p.scale_amount_curve = Curve.new().add_point(Vector2(0, 0.1)).add_point(Vector2(1, 0))
-		p.color_ramp = Gradient.new().set_colors([Color(0.2, 0.8, 1, 0.3), Color(0.5, 0.2, 1, 0.1), Color(0, 0, 0, 0)])
+		var curve = Curve.new()
+		curve.add_point(Vector2(0, 0.1))
+		curve.add_point(Vector2(1, 0))
+		p.scale_amount_curve = curve
+
+		var grad = Gradient.new()
+		var colors = [Color(0.2, 0.8, 1, 0.3), Color(0.5, 0.2, 1, 0.1), Color(0, 0, 0, 0)]
+		grad.set_colors(colors)
+		p.color_ramp = grad
 		p.material = ShaderMaterial.new()
 		# Shader would go here for distortion
 
@@ -86,13 +95,19 @@ func _configure_psychic_haze() -> void:
 	# Purple/pink haze
 	if visual_effect_node is GPUParticles3D:
 		var p = visual_effect_node
-		p.color_ramp = Gradient.new().set_colors([Color(1, 0, 1, 0.2), Color(0.5, 0, 0.5, 0.1), Color(0, 0, 0, 0)])
+		var grad = Gradient.new()
+		var colors = [Color(1, 0, 1, 0.2), Color(0.5, 0, 0.5, 0.1), Color(0, 0, 0, 0)]
+		grad.set_colors(colors)
+		p.color_ramp = grad
 
 func _configure_radiation_glow() -> void:
 	# Green glow
 	if visual_effect_node is GPUParticles3D:
 		var p = visual_effect_node
-		p.color_ramp = Gradient.new().set_colors([Color(0, 1, 0.2, 0.3), Color(0, 0.5, 0.1, 0.1), Color(0, 0, 0, 0)])
+		var grad = Gradient.new()
+		var colors = [Color(0, 1, 0.2, 0.3), Color(0, 0.5, 0.1, 0.1), Color(0, 0, 0, 0)]
+		grad.set_colors(colors)
+		p.color_ramp = grad
 
 func _setup_audio() -> void:
 	if not audio_player:
@@ -122,7 +137,7 @@ func _process(delta: float) -> void:
 func _on_body_entered(body: Node3D) -> void:
 	if body.is_in_group("player"):
 		_players_inside.append(body)
-		EventBus.emit_signal("hud_show_notification", "ANOMALY DETECTED: %s" % anomaly_type.upper(), 4.0, "warning")
+		EventBus.emit_signal("hud_show_notification", "ANOMALY DETECTED: %s" % anomaly_type.to_upper(), 4.0, "warning")
 		EventBus.emit_signal("anomaly_triggered", anomaly_id, intensity)
 
 		# Play entry sound

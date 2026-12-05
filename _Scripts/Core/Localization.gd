@@ -1,5 +1,4 @@
 extends Node
-class_name Localization
 
 ## Localization System - CSV-based with TranslationServer
 ## Supports runtime language switching, fallback to English
@@ -35,7 +34,7 @@ func _parse_csv(content: String) -> Dictionary:
 	var headers = []
 
 	for i in range(lines.size()):
-		var line = lines[i].strip()
+		var line = lines[i].strip_edges()
 		if line.is_empty() or line.begins_with("#"):
 			continue
 
@@ -49,7 +48,7 @@ func _parse_csv(content: String) -> Dictionary:
 				result[key] = value
 	return result
 
-func _parse_csv_line(line: String) -> Array[String]:
+func _parse_csv_line(line: String) -> Array:
 	var result = []
 	var current = ""
 	var in_quotes = false
@@ -73,7 +72,7 @@ func _create_translation(locale: String, csv_content: String) -> Translation:
 	var headers = []
 
 	for i in range(lines.size()):
-		var line = lines[i].strip()
+		var line = lines[i].strip_edges()
 		if line.is_empty() or line.begins_with("#"):
 			continue
 		var fields = _parse_csv_line(line)
@@ -81,7 +80,7 @@ func _create_translation(locale: String, csv_content: String) -> Translation:
 			headers = fields
 		else:
 			if fields.size() >= 2:
-				translation.add_message(locale, fields[0], fields[1], "")
+				translation.add_message(fields[0], fields[1])
 	return translation
 
 func set_locale(locale: String) -> bool:
@@ -106,10 +105,10 @@ func get_text(key: String, locale: String = "") -> String:
 
 	return key  # Return key if not found
 
-func tr(key: String) -> String:
-	# Shorthand for get_text
+func get_localized_text(key: String) -> String:
+	# Shorthand for get_text (avoids conflict with Object.tr())
 	return get_text(key)
 
-## Static access
-static func get_singleton() -> Localization:
-	return get_tree().root.find_child("Localization") as Localization
+func get_singleton() -> Localization:
+	# Instance method for autoload singleton access
+	return self

@@ -2,8 +2,7 @@ extends Node
 
 ## GameManager — Central Game State Singleton
 ## Manages: save/load, day cycle, current scene, global flags
-
-class_name GameManager
+# class_name removed to avoid conflict with autoload singleton name
 
 # ===== GAME STATE =====
 var current_save_slot: int = 1
@@ -56,7 +55,7 @@ func _setup_input_map() -> void:
 		"move_left": [KEY_A],
 		"move_right": [KEY_D],
 		"sprint": [KEY_SHIFT],
-		"crouch": [KEY_CONTROL],
+		"crouch": [KEY_CTRL],
 		"jump": [KEY_SPACE],
 		"interact": [KEY_E],
 		"terminal": [KEY_T],
@@ -73,7 +72,9 @@ func _setup_input_map() -> void:
 		# Clear existing and add defaults
 		InputMap.action_erase_events(action_name)
 		for key in actions[action_name]:
-			InputMap.action_add_event(action_name, InputEventKey.new().set_keycode(key))
+			var event = InputEventKey.new()
+			event.keycode = key
+			InputMap.action_add_event(action_name, event)
 
 func _load_default_tower_configs() -> void:
 	towers_state = {

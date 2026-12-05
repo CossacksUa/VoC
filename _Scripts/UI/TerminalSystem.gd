@@ -1,4 +1,4 @@
-extends Control
+extends StaticBody3D
 class_name TerminalSystem
 
 ## Terminal CLI System - World-space UI
@@ -11,7 +11,10 @@ class_name TerminalSystem
 @onready var output_label: RichTextLabel = %OutputLabel
 @onready var input_line: LineEdit = %InputLine
 @onready var prompt_label: Label = %PromptLabel
-@onready var scanlines_shader: ShaderMaterial = %ScanlinesMaterial
+@onready var terminal_mesh: MeshInstance3D = %TerminalMesh
+@onready var screen_mesh: MeshInstance3D = %Screen
+@onready var terminal_ui: CanvasLayer = %TerminalUI
+@onready var _game_manager = get_node("/root/GameManager")
 
 # Command registry: command_name -> Callable
 var commands: Dictionary = {}
@@ -39,13 +42,36 @@ const BUILTIN_COMMANDS = {
 }
 
 func _ready() -> void:
+	# Create meshes
+	if terminal_mesh:
+		terminal_mesh.mesh = BoxMesh.new()
+		terminal_mesh.mesh.size = Vector3(0.8, 1.2, 0.5)
+		var mat = StandardMaterial3D.new()
+		mat.albedo_color = Color(0.08, 0.08, 0.1, 1)
+		mat.roughness = 0.3
+		mat.metallic = 0.7
+		terminal_mesh.material_override = mat
+
+	if screen_mesh:
+		screen_mesh.mesh = PlaneMesh.new()
+		screen_mesh.mesh.size = Vector2(0.6, 0.45)
+		var mat = StandardMaterial3D.new()
+		mat.albedo_color = Color(0.0, 0.1, 0.0, 1)
+		mat.roughness = 0.1
+		mat.emission_enabled = true
+		mat.emission_color = Color(0.0, 0.3, 0.0, 1)
+		mat.emission_energy_multiplier = 0.5
+		screen_mesh.material_override = mat
+
 	_register_builtin_commands()
 	_setup_ui()
-	hidden = true
+	# The UI is controlled via TerminalUI CanvasLayer visibility
 	process_mode = Node.PROCESS_MODE_ALWAYS  # Run even when paused
 
-	EventBus.connect("terminal_command_entered", _on_external_command.bind())
-	EventBus.connect("player_stress_changed", _on_stress_changed.bind())
+	var eb = get_node_or_null("/root/EventBus")
+	if eb:
+		eb.connect("terminal_command_entered", _on_external_command.bind())
+		eb.connect("player_stress_changed", _on_stress_changed.bind())
 
 	# Initial boot message
 	_print_line("POLARIS HORIZON TERMINAL v2.4.1", "accent")
@@ -57,10 +83,49 @@ func _setup_ui() -> void:
 	input_line.text_submitted.connect(_on_input_submitted.bind())
 	input_line.gui_input.connect(_on_input_gui_input.bind())
 
+	# Create UI styles
+	var panel_style = StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.0, 0.05, 0.0, 0.95)
+	panel_style.border_width_top = 2
+	panel_style.border_width_bottom = 2
+	panel_style.border_width_left = 2
+	panel_style.border_width_right = 2
+	panel_style.border_color = Color(0.0, 0.4, 0.0, 1)
+	panel_style.corner_radius_top_left = 4
+	panel_style.corner_radius_top_right = 4
+	panel_style.corner_radius_bottom_left = 4
+	panel_style.corner_radius_bottom_right = 4
+
+	var background = get_node_or_null("TerminalUI/TerminalControl/Background")
+	if background:
+		background.theme_override_styles.panel = panel_style
+
+	var input_style = StyleBoxFlat.new()
+	input_style.bg_color = Color(0, 0, 0, 0)
+	input_style.border_width_top = 0
+	input_style.border_width_bottom = 1
+	input_style.border_width_left = 0
+	input_style.border_width_right = 0
+	input_style.border_color = Color(0.0, 0.4, 0.0, 1)
+
+	var focus_style = StyleBoxFlat.new()
+	focus_style.bg_color = Color(0, 0, 0, 0)
+	focus_style.border_width_top = 0
+	focus_style.border_width_bottom = 1
+	focus_style.border_width_left = 0
+	focus_style.border_width_right = 0
+	focus_style.border_color = Color(0.0, 1.0, 0.4, 1)
+
 	# Style output label
 	output_label.bbcode_enabled = true
 	output_label.scroll_following = true
 	output_label.custom_minimum_size = Vector2(600, 400)
+
+	# Style input line
+	if input_line:
+		input_line.theme_override_styles.normal = input_style
+		input_line.theme_override_styles.focus = focus_style
+		input_line.theme_override_styles.read_only = input_style.duplicate()
 
 func _register_builtin_commands() -> void:
 	for cmd_name in BUILTIN_COMMANDS:
@@ -75,7 +140,8 @@ func _on_external_command(command: String, args: Array[String]) -> void:
 
 func toggle_terminal() -> void:
 	_is_open = not _is_open
-	visible = _is_open
+	if terminal_ui:
+		terminal_ui.visible = _is_open
 	if _is_open:
 		input_line.grab_focus()
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -83,14 +149,14 @@ func toggle_terminal() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _on_input_submitted(text: String) -> void:
-	if text.strip().is_empty():
+	if text.strip_edges().is_empty():
 		return
 
 	_print_line("[USER] %s" % text, "user_input")
-	command_history.append(text.strip())
+	command_history.append(text.strip_edges())
 	history_index = command_history.size()
 
-	_parse_and_execute(text.strip())
+	_parse_and_execute(text.strip_edges())
 	input_line.clear()
 
 func _on_input_gui_input(event: InputEvent) -> void:
@@ -101,28 +167,28 @@ func _on_input_gui_input(event: InputEvent) -> void:
 					history_index -= 1
 					input_line.text = command_history[history_index]
 					input_line.cursor_position = input_line.text.length()
-					accept_event()
+					get_viewport().accept_event()
 			KEY_DOWN:
 				if command_history.size() > 0 and history_index < command_history.size() - 1:
 					history_index += 1
 					input_line.text = command_history[history_index]
 					input_line.cursor_position = input_line.text.length()
-					accept_event()
+					get_viewport().accept_event()
 				elif history_index == command_history.size() - 1:
 					history_index = command_history.size()
 					input_line.clear()
-					accept_event()
+					get_viewport().accept_event()
 
 func _parse_and_execute(input_text: String) -> void:
 	var parts = input_text.split(" ", false, 1)
 	var cmd = parts[0].to_lower()
-	var args = parts.size() > 1 ? parts[1].split(" ", false) : []
+	var args = parts[1].split(" ", false) if parts.size() > 1 else []
 
 	if commands.has(cmd):
-		try:
-			commands[cmd].call(args)
-		except:
-			_print_line("ERROR: Command '%s' failed: %s" % [cmd, @error], "error")
+		var result = commands[cmd].call(args)
+		# Check if call resulted in an error (callable.call returns error code)
+		if result != OK:
+			_print_line("ERROR: Command '%s' failed" % cmd, "error")
 	else:
 		_print_line("Unknown command: '%s'. Type 'help'." % cmd, "error")
 
@@ -145,11 +211,11 @@ func _cmd_help(args: Array[String]) -> void:
 	_print_line("Navigation: UP/DOWN arrows for history", "dim")
 
 func _cmd_stats(args: Array[String]) -> void:
-	if not GameManager or not GameManager.player_stats:
+	if not GameManager or not _game_manager.player_stats:
 		_print_line("Player stats unavailable", "error")
 		return
 
-	var s = GameManager.player_stats
+	var s = _game_manager.player_stats
 	_print_line("PLAYER VITALS:", "header")
 	_print_line("  Health:    [color=%s]%d/%d[/color]" % [_color_for_percent(s.get_health_percent()), s.health, s.max_health], "normal")
 	_print_line("  Hunger:    [color=%s]%d/%d[/color]" % [_color_for_percent(s.hunger/s.max_hunger), s.hunger, s.max_hunger], "normal")
@@ -175,9 +241,9 @@ func _cmd_scan(args: Array[String]) -> void:
 	_print_line("SCAN COMPLETE", "accent")
 
 func _cmd_time(args: Array[String]) -> void:
-	if GameManager:
-		_print_line("CURRENT TIME: %s (Day %d, %s)" % [GameManager.get_time_string(), GameManager.current_day, GameManager.current_phase.capitalize()], "accent")
-		_print_line("Day length: %.1f real minutes" % GameManager.day_length_minutes, "dim")
+	if _game_manager:
+		_print_line("CURRENT TIME: %s (Day %d, %s)" % [_game_manager.get_time_string(), _game_manager.current_day, _game_manager.current_phase.capitalize()], "accent")
+		_print_line("Day length: %.1f real minutes" % _game_manager.day_length_minutes, "dim")
 	else:
 		_print_line("Time system unavailable", "error")
 
@@ -187,17 +253,17 @@ func _cmd_status(args: Array[String]) -> void:
 		return
 
 	_print_line("TOWER STATUS:", "header")
-	for tower_id in GameManager.towers_state:
-		var tower = GameManager.towers_state[tower_id]
-		var status = "OPERATIONAL" if GameManager.is_tower_operational(tower_id) else "DEGRADED"
+	for tower_id in _game_manager.towers_state:
+		var tower = _game_manager.towers_state[tower_id]
+		var status = "OPERATIONAL" if _game_manager.is_tower_operational(tower_id) else "DEGRADED"
 		var color = "lime" if status == "OPERATIONAL" else "yellow"
-		_print_line("  %s: [color=%s]%s[/color]" % [tower_id.upper(), color, status], "normal")
+		_print_line("  %s: [color=%s]%s[/color]" % [tower_id.to_upper(), color, status], "normal")
 		for module in tower.modules:
 			var m_status = "ONLINE" if tower.modules[module] else "OFFLINE"
 			var m_color = "lime" if m_status == "ONLINE" else "red"
 			_print_line("    %s: [color=%s]%s[/color]" % [module.capitalize(), m_color, m_status], "dim")
 	_print_line("", "normal")
-	_print_line("DISCOVERED LOCATIONS: %s" % ", ".join(GameManager.discovered_locations), "accent")
+	_print_line("DISCOVERED LOCATIONS: %s" % ", ".join(_game_manager.discovered_locations), "accent")
 
 func _cmd_order(args: Array[String]) -> void:
 	if args.is_empty():
@@ -206,7 +272,7 @@ func _cmd_order(args: Array[String]) -> void:
 		return
 
 	var item_id = args[0]
-	var count = args.size() > 1 ? args[1].to_int() : 1
+	var count = args[1].to_int() if args.size() > 1 else 1
 	count = clamp(count, 1, 10)
 
 	_print_line("PLACING ORDER: %s x%d" % [item_id, count], "accent")
@@ -214,7 +280,9 @@ func _cmd_order(args: Array[String]) -> void:
 	_print_line("Cost deducted from corporate account.", "dim")
 
 	# Trigger drone delivery via EventBus
-	EventBus.emit_signal("drone_order_placed", item_id, 300.0 + randf_range(0, 600))  # 5-15 min game time
+	var eb = get_node_or_null("/root/EventBus")
+	if eb:
+		eb.emit_signal("drone_order_placed", item_id, 300.0 + randf_range(0, 600))  # 5-15 min game time
 
 func _cmd_repair(args: Array[String]) -> void:
 	if args.size() < 2:
@@ -225,11 +293,11 @@ func _cmd_repair(args: Array[String]) -> void:
 	var tower_id = args[0]
 	var module = args[1]
 
-	if not GameManager.towers_state.has(tower_id):
+	if not _game_manager.towers_state.has(tower_id):
 		_print_line("Unknown tower: %s" % tower_id, "error")
 		return
 
-	if not GameManager.towers_state[tower_id].modules.has(module):
+	if not _game_manager.towers_state[tower_id].modules.has(module):
 		_print_line("Invalid module: %s" % module, "error")
 		return
 
@@ -240,11 +308,11 @@ func _cmd_repair(args: Array[String]) -> void:
 func _cmd_logs(args: Array[String]) -> void:
 	_print_line("SYSTEM LOGS (last 10):", "header")
 	var logs = [
-		"[Day %d 06:00] System boot. All nominal." % GameManager.current_day,
-		"[Day %d 08:30] Tower Bravo power fluctuation detected." % GameManager.current_day,
-		"[Day %d 12:15] Drone delivery completed: Rations x3." % GameManager.current_day,
-		"[Day %d 18:45] Anomaly spike detected Sector 7. Intensity: 0.3" % GameManager.current_day,
-		"[Day %d 22:00] Night cycle initiated. Stress monitoring active." % GameManager.current_day,
+		"[Day %d 06:00] System boot. All nominal." % _game_manager.current_day,
+		"[Day %d 08:30] Tower Bravo power fluctuation detected." % _game_manager.current_day,
+		"[Day %d 12:15] Drone delivery completed: Rations x3." % _game_manager.current_day,
+		"[Day %d 18:45] Anomaly spike detected Sector 7. Intensity: 0.3" % _game_manager.current_day,
+		"[Day %d 22:00] Night cycle initiated. Stress monitoring active." % _game_manager.current_day,
 	]
 	for log in logs:
 		_print_line("  %s" % log, "log_entry")
@@ -252,11 +320,11 @@ func _cmd_logs(args: Array[String]) -> void:
 func _cmd_travel(args: Array[String]) -> void:
 	if args.is_empty():
 		_print_line("Usage: travel <location_id>", "error")
-		_print_line("Discovered: %s" % ", ".join(GameManager.discovered_locations), "dim")
+		_print_line("Discovered: %s" % ", ".join(_game_manager.discovered_locations), "dim")
 		return
 
 	var loc = args[0]
-	if loc not in GameManager.discovered_locations:
+	if loc not in _game_manager.discovered_locations:
 		_print_line("Location not discovered: %s" % loc, "error")
 		return
 
@@ -268,7 +336,7 @@ func _cmd_clear(args: Array[String]) -> void:
 	output_label.clear()
 
 func _cmd_version(args: Array[String]) -> void:
-	_print_line("VoC Alpha v%s" % GameManager.game_version if GameManager else "0.1.0", "accent")
+	_print_line("VoC Alpha v%s" % _game_manager.game_version if GameManager else "0.1.0", "accent")
 	_print_line("Godot 4.7 | Forward+ | Jolt Physics", "dim")
 
 # ===== OUTPUT HELPERS =====
@@ -308,8 +376,8 @@ func _on_stress_changed(current: float, max: float) -> void:
 	var percent = current / max
 	_glitch_intensity = max(0.0, (percent - 0.5) * 2.0)  # Starts at 50% stress
 
-	if scanlines_shader:
-		scanlines_shader.set_shader_parameter("glitch_intensity", _glitch_intensity)
+	# Glitch effect applied via shader parameter if available
+	# (scanlines_shader reference removed - add ShaderMaterial to scene if needed)
 
 func _process(delta: float) -> void:
 	if _glitch_intensity > 0.0:

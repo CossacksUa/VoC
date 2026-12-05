@@ -1,0 +1,30 @@
+# Voices of Carpathians - Ukrainian Localization
+# Format: key,ukrainian
+# Use # for comments
+
+# UI - Main Menu
+menu_continue,ПРОДОВЖИТИ
+menu_new_game,НОВА ГРА
+menu_settings,НАЛАШТУВАННЯ
+menu_quit,ВИХІД
+menu_version,v0.1.0-alpha | Godot 4.7
+
+# UI - Terminal
+terminal_welcome,ТЕРМІНАЛ POLARIS HORIZON v2.4.1
+terminal_help_hint,Введіть 'help' для списку команд.
+terminal_prompt,root@vostok-7:~$
+terminal_unknown_command,Невідома команда: '%s'. Введіть 'help'.
+terminal_command_error,ПОМИЛКА: Команда '%s' не вдалася: %s
+
+# Terminal - Help
+help_header,ДОСТУПНІ КОМАНДИ:
+help_footer,Навігація: стрілки ВВЕРХ/ВНИЗ для історії
+
+# Terminal - Stats
+stats_header,ЖИТТЄВІ ПОКАЗНИКИ ГРАВЦЯ:
+stats_health,Здоров'я
+stats_hunger,Голод
+stats_thirst,Спрага
+stats_sleep,Сон
+stats_stress,Стрес
+stats_sanity,Розсуд

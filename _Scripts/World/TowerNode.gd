@@ -8,13 +8,62 @@ class_name TowerNode
 @export var interaction_distance: float = 3.0
 
 @onready var interaction_area: Area3D = %InteractionArea
+@onready var interaction_shape: CollisionShape3D = %InteractionShape
 @onready var modules_container: Node3D = %ModulesContainer
 @onready var status_light: OmniLight3D = %StatusLight
+@onready var _game_manager = get_node("/root/GameManager")
+@onready var _event_bus = get_node("/root/EventBus")
 
 var _current_modules: Dictionary = {}
 var _is_player_near: bool = false
 
 func _ready() -> void:
+	# Create interaction collision shape
+	if interaction_shape:
+		var shape = BoxShape3D.new()
+		shape.size = Vector3(6.0, 20.0, 6.0)
+		interaction_shape.shape = shape
+
+	# Create tower meshes
+	var tower_base = get_node_or_null("TowerBase")
+	if tower_base:
+		tower_base.mesh = CylinderMesh.new()
+		tower_base.mesh.height = 20.0
+		tower_base.mesh.top_radius = 1.0
+		tower_base.mesh.bottom_radius = 2.0
+		var mat = StandardMaterial3D.new()
+		mat.albedo_color = Color(0.25, 0.25, 0.28, 1)
+		mat.roughness = 0.7
+		mat.metallic = 0.2
+		tower_base.material_override = mat
+
+	var tower_top = get_node_or_null("TowerTop")
+	if tower_top:
+		tower_top.mesh = BoxMesh.new()
+		tower_top.mesh.size = Vector3(4.0, 3.0, 4.0)
+		var mat = StandardMaterial3D.new()
+		mat.albedo_color = Color(0.2, 0.2, 0.22, 1)
+		mat.roughness = 0.6
+		mat.metallic = 0.3
+		tower_top.material_override = mat
+
+	# Create antenna meshes
+	var antenna_array = get_node_or_null("AntennaArray")
+	if antenna_array:
+		var antenna_mat = StandardMaterial3D.new()
+		antenna_mat.albedo_color = Color(0.15, 0.15, 0.15, 1)
+		antenna_mat.roughness = 0.3
+		antenna_mat.metallic = 0.8
+
+		for i in range(4):
+			var antenna = antenna_array.get_child(i)
+			if antenna and antenna is MeshInstance3D:
+				antenna.mesh = CylinderMesh.new()
+				antenna.mesh.height = 8.0
+				antenna.mesh.bottom_radius = 0.05
+				antenna.mesh.top_radius = 0.02
+				antenna.material_override = antenna_mat
+
 	_setup_modules()
 	_update_visual_state()
 
@@ -22,18 +71,19 @@ func _ready() -> void:
 	interaction_area.body_exited.connect(_on_player_exited.bind())
 
 	# Sync with GameManager
-	if GameManager and GameManager.towers_state.has(tower_id):
-		_current_modules = GameManager.towers_state[tower_id].modules.duplicate(true)
+	if _game_manager and _game_manager.towers_state.has(tower_id):
+		_current_modules = _game_manager.towers_state[tower_id].modules.duplicate(true)
 	else:
 		# Initialize from config
 		for module in modules_config:
 			_current_modules[module] = true
-		if GameManager:
-			GameManager.towers_state[tower_id] = {"modules": _current_modules, "last_repaired_day": 0, "position": global_position}
+		if _game_manager:
+			_game_manager.towers_state[tower_id] = {"modules": _current_modules, "last_repaired_day": 0, "position": global_position}
 
 func _setup_modules() -> void:
 	# Create visual module indicators if not exist
-	for i, module_name in enumerate(modules_config):
+	for i in range(modules_config.size()):
+		var module_name = modules_config[i]
 		var existing = modules_container.find_child(module_name)
 		if not existing:
 			var module_node = Node3D.new()
@@ -52,7 +102,7 @@ func _setup_modules() -> void:
 			# Label
 			var label = Label3D.new()
 			label.name = "Label"
-			label.text = module_name.upper()
+			label.text = module_name.to_upper()
 			label.transform = Transform3D.IDENTITY.translated(Vector3(0, 1.2, 0))
 			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			module_node.add_child(label)
@@ -74,7 +124,7 @@ func _update_visual_state() -> void:
 				indicator.material = mat
 
 			if label:
-				label.label_text = "%s: %s" % [module_name.upper(), "ONLINE" if is_online else "OFFLINE"]
+				label.label_text = "%s: %s" % [module_name.to_upper(), "ONLINE" if is_online else "OFFLINE"]
 				label.label_color = Color.WHITE if is_online else Color.RED
 
 			if not is_online:
@@ -89,22 +139,22 @@ func _update_visual_state() -> void:
 func _on_player_entered(body: Node3D) -> void:
 	if body.is_in_group("player"):
 		_is_player_near = true
-		EventBus.emit_signal("interaction_available", self, "[E] Diagnose %s" % tower_id.upper())
+		_event_bus.emit_signal("interaction_available", self, "[E] Diagnose %s" % tower_id.to_upper())
 
 func _on_player_exited(body: Node3D) -> void:
 	if body.is_in_group("player"):
 		_is_player_near = false
-		EventBus.emit_signal("interaction_unavailable", self)
+		_event_bus.emit_signal("interaction_unavailable", self)
 
 func get_interaction_prompt() -> String:
 	var status = "OPERATIONAL" if is_operational() else "DEGRADED"
-	return "[E] Diagnose %s (%s)" % [tower_id.upper(), status]
+	return "[E] Diagnose %s (%s)" % [tower_id.to_upper(), status]
 
 func interact(player: Node3D) -> void:
 	_show_diagnostic_ui()
 
 func _show_diagnostic_ui() -> void:
-	_print_line("=== TOWER DIAGNOSTIC: %s ===" % tower_id.upper(), "header")
+	_print_line("=== TOWER DIAGNOSTIC: %s ===" % tower_id.to_upper(), "header")
 	for module_name in modules_config:
 		var status = "ONLINE" if _current_modules.get(module_name, false) else "OFFLINE"
 		var color = "lime" if status == "ONLINE" else "red"
@@ -142,10 +192,10 @@ func repair_module(module_name: String, player_stats: PlayerStats = null) -> boo
 	_current_modules[module_name] = true
 	_update_visual_state()
 
-	if GameManager:
-		GameManager.towers_state[tower_id].modules[module_name] = true
-		GameManager.towers_state[tower_id].last_repaired_day = GameManager.current_day
-		EventBus.emit_signal("tower_repaired", tower_id, module_name)
+	if _game_manager:
+		_game_manager.towers_state[tower_id].modules[module_name] = true
+		_game_manager.towers_state[tower_id].last_repaired_day = _game_manager.current_day
+		_event_bus.emit_signal("tower_repaired", tower_id, module_name)
 
 	_print_line("%s REPAIRED successfully." % module_name.capitalize(), "accent")
 	return true
@@ -155,11 +205,11 @@ func damage_module(module_name: String, damage_type: String = "unknown") -> void
 		_current_modules[module_name] = false
 		_update_visual_state()
 
-		if GameManager:
-			GameManager.towers_state[tower_id].modules[module_name] = false
-			EventBus.emit_signal("tower_damaged", tower_id, module_name, damage_type)
+		if _game_manager:
+			_game_manager.towers_state[tower_id].modules[module_name] = false
+			_event_bus.emit_signal("tower_damaged", tower_id, module_name, damage_type)
 
-		_print_line("WARNING: %s %s DAMAGED (%s)" % [tower_id.upper(), module_name.upper(), damage_type.upper()], "error")
+		_print_line("WARNING: %s %s DAMAGED (%s)" % [tower_id.to_upper(), module_name.to_upper(), damage_type.to_upper()], "error")
 
 func _get_required_part(module_name: String) -> String:
 	match module_name:
@@ -169,7 +219,7 @@ func _get_required_part(module_name: String) -> String:
 	return "Unknown parts"
 
 func _print_line(text: String, style: String = "normal") -> void:
-	EventBus.emit_signal("terminal_output_added", text, style == "error")
+	_event_bus.emit_signal("terminal_output_added", text, style == "error")
 
 func get_save_data() -> Dictionary:
 	return {

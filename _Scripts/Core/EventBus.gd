@@ -46,12 +46,16 @@ func _ready() -> void:
 	# Autoload singleton — no setup needed
 	pass
 
-## Helper methods for common patterns
-static func emit_player_stat_change(stat: String, old_val: float, new_val: float) -> void:
-	get_node("/root/EventBus").emit_signal("player_stats_changed", stat, old_val, new_val)
+## Helper methods for common patterns (instance methods since autoload is singleton)
+func emit_player_stat_change(stat: String, old_val: float, new_val: float) -> void:
+	emit_signal("player_stats_changed", stat, old_val, new_val)
 
-static func show_notification(msg: String, dur: float = 3.0, typ: String = "info") -> void:
-	get_node("/root/EventBus").emit_signal("hud_show_notification", msg, dur, typ)
+func show_notification(msg: String, dur: float = 3.0, typ: String = "info") -> void:
+	emit_signal("hud_show_notification", msg, dur, typ)
 
-static func play_sound(sound_id: String, pos: Vector3 = Vector3.ZERO, vol: float = 0.0) -> void:
-	get_node("/root/EventBus").emit_signal("play_sfx", sound_id, pos, vol)
+func play_sound(sound_id: String, pos: Vector3 = Vector3.ZERO, vol: float = 0.0) -> void:
+	emit_signal("play_sfx", sound_id, pos, vol)
+
+## Instance access for other scripts (autoload is singleton)
+func get_singleton() -> EventBus:
+	return self

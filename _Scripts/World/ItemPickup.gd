@@ -12,6 +12,7 @@ class_name ItemPickup
 
 @onready var mesh_instance: MeshInstance3D = %MeshInstance
 @onready var interaction_area: Area3D = %InteractionArea
+@onready var collision_shape: CollisionShape3D = %CollisionShape
 @onready var label: Label3D = %Label
 
 var _original_y: float = 0.0
@@ -27,6 +28,16 @@ func _ready() -> void:
 	interaction_area.body_exited.connect(_on_body_exited.bind())
 
 func _setup_visuals() -> void:
+	# Create default mesh if none exists
+	if not mesh_instance.mesh:
+		mesh_instance.mesh = BoxMesh.new()
+		mesh_instance.mesh.size = Vector3(0.3, 0.3, 0.3)
+		var mat = StandardMaterial3D.new()
+		mat.albedo_color = Color(0.8, 0.6, 0.2, 1)
+		mat.roughness = 0.4
+		mat.metallic = 0.1
+		mesh_instance.material_override = mat
+
 	if item_data:
 		# Set mesh from item data
 		if item_data.world_scene:
@@ -64,14 +75,14 @@ func _setup_interaction() -> void:
 	if not interaction_area:
 		interaction_area = Area3D.new()
 		interaction_area.name = "InteractionArea"
-		var sphere = SphereShape3D.new()
-		sphere.radius = pickup_distance
-		var col = CollisionShape3D.new()
-		col.shape = sphere
-		interaction_area.add_child(col)
 		interaction_area.collision_layer = 0
 		interaction_area.collision_mask = 1
 		add_child(interaction_area)
+
+	if collision_shape:
+		var sphere = SphereShape3D.new()
+		sphere.radius = pickup_distance
+		collision_shape.shape = sphere
 
 	interaction_area.monitorable = true
 	interaction_area.monitoring = true
@@ -97,7 +108,7 @@ func _process(delta: float) -> void:
 func _on_body_entered(body: Node3D) -> void:
 	if body.is_in_group("player"):
 		_is_player_near = true
-		var count_text = item_data.max_stack > 1 ? " x%{count}" % {"count": 1} : ""
+		var count_text = " x%{count}" % {"count": 1} if item_data.max_stack > 1 else ""
 		EventBus.emit_signal("interaction_available", self, "[E] Pick up %{name}%{count}" % {"name": item_data.display_name, "count": count_text})
 
 		if auto_pickup:
@@ -109,7 +120,7 @@ func _on_body_exited(body: Node3D) -> void:
 		EventBus.emit_signal("interaction_unavailable", self)
 
 func get_interaction_prompt() -> String:
-	var count_text = item_data.max_stack > 1 ? " x1" : ""
+	var count_text = " x1" if item_data.max_stack > 1 else ""
 	return "[E] Pick up %s%s" % [item_data.display_name, count_text]
 
 func interact(player: Node3D) -> void:
@@ -146,7 +157,7 @@ func get_save_data() -> Dictionary:
 		"rotation": global_rotation
 	}
 
-static func spawn_item(item_data: ItemData, position: Vector3, rotation: Vector3 = Vector3.ZERO) -> ItemPickup:
+func spawn_item(item_data: ItemData, position: Vector3, rotation: Vector3 = Vector3.ZERO) -> ItemPickup:
 	var pickup = ItemPickup.new()
 	pickup.item_data = item_data
 	pickup.global_position = position

@@ -1,5 +1,4 @@
 extends Node
-class_name SaveSystem
 
 ## Save/Load System using JSON
 ## Handles versioning, multiple slots, auto-save
@@ -13,6 +12,8 @@ signal save_completed(slot: int, success: bool, error: String)
 signal load_completed(slot: int, success: bool, error: String)
 signal auto_save_triggered()
 
+@onready var _game_manager = get_node("/root/GameManager")
+
 func _ready() -> void:
 	# Ensure save directory exists
 	if not DirAccess.dir_exists_absolute(SAVE_DIR):
@@ -22,7 +23,7 @@ func get_save_path(slot: int) -> String:
 	return "%s/save_slot_%d%s" % [SAVE_DIR, slot, SAVE_EXT]
 
 func get_all_saves() -> Array[Dictionary]:
-	var saves = []
+	var saves: Array[Dictionary] = []
 	var dir = DirAccess.open(SAVE_DIR)
 	if not dir:
 		return saves
@@ -39,7 +40,7 @@ func get_all_saves() -> Array[Dictionary]:
 	dir.list_dir_end()
 
 	# Sort by timestamp descending
-	saves.sort_custom(self, "_compare_save_timestamps")
+	saves.sort_custom(Callable(self, "_compare_save_timestamps"))
 	return saves
 
 func _compare_save_timestamps(a: Dictionary, b: Dictionary) -> int:
@@ -66,19 +67,19 @@ func _read_save_metadata(path: String) -> Dictionary:
 	return data["meta"]
 
 func save_game(slot: int = 1, is_auto: bool = false) -> void:
-	if not GameManager:
+	if not _game_manager:
 		_save_completed(slot, false, "GameManager not available")
 		return
 
-	var save_data = GameManager.get_save_data()
+	var save_data = _game_manager.get_save_data()
 	save_data["meta"] = {
 		"version": CURRENT_SAVE_VERSION,
 		"slot": slot,
-		"timestamp": Time.get_unix_time_from_datetime(Time.get_datetime_now()),
-		"day": GameManager.current_day,
-		"time": GameManager.get_time_string(),
-		"phase": GameManager.current_phase,
-		"location": GameManager.player_node ? GameManager.player_node.global_position : Vector3.ZERO,
+		"timestamp": Time.get_unix_time_from_system(),
+		"day": _game_manager.current_day,
+		"time": _game_manager.get_time_string(),
+		"phase": _game_manager.current_phase,
+		"location": _game_manager.player_node.global_position if _game_manager.player_node else Vector3.ZERO,
 		"is_auto": is_auto
 	}
 
@@ -96,7 +97,7 @@ func save_game(slot: int = 1, is_auto: bool = false) -> void:
 	if is_auto:
 		auto_save_triggered.emit()
 
-	_save_completed(slot, true)
+	_save_completed(slot, true, "")
 
 func load_game(slot: int) -> void:
 	var path = get_save_path(slot)
@@ -135,10 +136,10 @@ func load_game(slot: int) -> void:
 		data = _migrate_save(data, save_version)
 
 	# Apply save data
-	if GameManager:
-		GameManager.apply_save_data(data)
+	if _game_manager:
+		_game_manager.apply_save_data(data)
 
-	_load_completed(slot, true)
+	_load_completed(slot, true, "")
 
 func delete_save(slot: int) -> bool:
 	var path = get_save_path(slot)
@@ -147,10 +148,10 @@ func delete_save(slot: int) -> bool:
 	return false
 
 func quick_save() -> void:
-	save_game(GameManager.current_save_slot, true)
+	save_game(_game_manager.current_save_slot, true)
 
 func quick_load() -> void:
-	load_game(GameManager.current_save_slot)
+	load_game(_game_manager.current_save_slot)
 
 func has_save(slot: int) -> bool:
 	return FileAccess.file_exists(get_save_path(slot))
@@ -162,14 +163,14 @@ func _migrate_save(data: Dictionary, from_version: int) -> Dictionary:
 	#     data["new_field"] = default_value
 	return data
 
-func _save_completed(slot: int, success: bool, error: String = "") -> void:
+func _save_completed(slot: int, success: bool, error: String) -> void:
 	save_completed.emit(slot, success, error)
 	if not success:
 		push_error("Save failed (slot %d): %s" % [slot, error])
 	else:
 		print("Game saved to slot %d" % slot)
 
-func _load_completed(slot: int, success: bool, error: String = "") -> void:
+func _load_completed(slot: int, success: bool, error: String) -> void:
 	load_completed.emit(slot, success, error)
 	if not success:
 		push_error("Load failed (slot %d): %s" % [slot, error])
