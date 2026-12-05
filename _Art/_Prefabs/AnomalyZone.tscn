@@ -1,0 +1,37 @@
+[gd_scene load_steps=3 format=3 uid://bk5qz8x2j9v7t]
+
+[ext_resource type="Script" path="res://_Scripts/World/AnomalyZone.gd" id="1_0"]
+
+[node name="AnomalyZone" type="Area3D"]
+script = ExtResource("1_0")
+collision_layer = 0
+collision_mask = 1
+monitorable = true
+monitoring = true
+
+[node name="CollisionShape" type="CollisionShape3D" parent="."]
+shape = SphereShape3D {
+	radius = 15.0
+}
+
+[node name="VisualEffect" type="GPUParticles3D" parent="."]
+emitting = false
+amount = 30
+lifetime = 3.0
+one_shot = false
+local_coords = false
+emission_shape = 2  # SPHERE
+emission_sphere_radius = 12.0
+scale_amount = 0.3
+color_ramp = Gradient {
+	colors = {
+		0: Color(0.2, 0.8, 1.0, 0.2),
+		0.5: Color(0.5, 0.2, 1.0, 0.1),
+		1: Color(0, 0, 0, 0)
+	}
+}
+
+[node name="AudioPlayer" type="AudioStreamPlayer3D" parent="."]
+volume_db = -25.0
+max_distance = 30.0
+attenuation_filter_cutoff_hz = 500.0

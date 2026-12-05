@@ -1,0 +1,155 @@
+extends RigidBody3D
+class_name ItemPickup
+
+## World Item Pickup - Physical item in world that can be picked up
+
+@export var item_data: ItemData
+@export var pickup_distance: float = 2.0
+@export var bob_amount: float = 0.15
+@export var bob_speed: float = 1.5
+@export var rotation_speed: float = 0.5
+@export var auto_pickup: bool = false
+
+@onready var mesh_instance: MeshInstance3D = %MeshInstance
+@onready var interaction_area: Area3D = %InteractionArea
+@onready var label: Label3D = %Label
+
+var _original_y: float = 0.0
+var _bob_timer: float = 0.0
+var _is_player_near: bool = false
+
+func _ready() -> void:
+	_setup_visuals()
+	_setup_interaction()
+
+	_original_y = global_position.y
+	interaction_area.body_entered.connect(_on_body_entered.bind())
+	interaction_area.body_exited.connect(_on_body_exited.bind())
+
+func _setup_visuals() -> void:
+	if item_data:
+		# Set mesh from item data
+		if item_data.world_scene:
+			var instance = item_data.world_scene.instantiate()
+			if instance is MeshInstance3D:
+				mesh_instance.mesh = instance.mesh
+				mesh_instance.material_override = instance.material_override
+			else:
+				# If it's a scene, add as child
+				add_child(instance)
+				mesh_instance.queue_free()
+				mesh_instance = instance
+		elif item_data.preview_mesh:
+			var instance = item_data.preview_mesh.instantiate()
+			if instance is MeshInstance3D:
+				mesh_instance.mesh = instance.mesh
+
+		# Update label
+		if label:
+			label.text = item_data.display_name
+			label.visible = false  # Show only when near
+
+		# Scale based on item type
+		match item_data.item_type:
+			ItemData.ItemType.FOOD:
+				scale = Vector3(0.5, 0.5, 0.5)
+			ItemData.ItemType.WATER:
+				scale = Vector3(0.4, 0.6, 0.4)
+			ItemData.ItemType.DATA_DISK:
+				scale = Vector3(0.3, 0.1, 0.3)
+			_:
+				scale = Vector3(0.6, 0.6, 0.6)
+
+func _setup_interaction() -> void:
+	if not interaction_area:
+		interaction_area = Area3D.new()
+		interaction_area.name = "InteractionArea"
+		var sphere = SphereShape3D.new()
+		sphere.radius = pickup_distance
+		var col = CollisionShape3D.new()
+		col.shape = sphere
+		interaction_area.add_child(col)
+		interaction_area.collision_layer = 0
+		interaction_area.collision_mask = 1
+		add_child(interaction_area)
+
+	interaction_area.monitorable = true
+	interaction_area.monitoring = true
+
+func _process(delta: float) -> void:
+	# Bobbing animation
+	_bob_timer += delta * bob_speed
+	var bob_y = sin(_bob_timer) * bob_amount
+	global_position.y = _original_y + bob_y
+
+	# Slow rotation
+	rotate_y(rotation_speed * delta)
+
+	# Show label when player near
+	if label:
+		label.visible = _is_player_near
+		if _is_player_near:
+			# Face camera
+			if get_viewport().get_camera_3d():
+				label.look_at(get_viewport().get_camera_3d().global_position, Vector3.UP)
+				label.rotate_y(PI)
+
+func _on_body_entered(body: Node3D) -> void:
+	if body.is_in_group("player"):
+		_is_player_near = true
+		var count_text = item_data.max_stack > 1 ? " x%{count}" % {"count": 1} : ""
+		EventBus.emit_signal("interaction_available", self, "[E] Pick up %{name}%{count}" % {"name": item_data.display_name, "count": count_text})
+
+		if auto_pickup:
+			_try_pickup(body)
+
+func _on_body_exited(body: Node3D) -> void:
+	if body.is_in_group("player"):
+		_is_player_near = false
+		EventBus.emit_signal("interaction_unavailable", self)
+
+func get_interaction_prompt() -> String:
+	var count_text = item_data.max_stack > 1 ? " x1" : ""
+	return "[E] Pick up %s%s" % [item_data.display_name, count_text]
+
+func interact(player: Node3D) -> void:
+	_try_pickup(player)
+
+func _try_pickup(player: Node3D) -> void:
+	if not item_data:
+		return
+
+	var inventory = player.get_inventory() if player.has_method("get_inventory") else null
+	if inventory:
+		var added = inventory.add_item(item_data, 1)
+		if added:
+			EventBus.emit_signal("play_sfx", "pickup_item", global_position)
+			EventBus.emit_signal("hud_show_notification", "Picked up: %s" % item_data.display_name, 2.0, "info")
+			queue_free()
+		else:
+			EventBus.emit_signal("hud_show_notification", "Inventory full!", 2.0, "error")
+	else:
+		# Fallback: just add to player stats if consumable
+		if player.has_method("get_player_stats"):
+			var stats = player.get_player_stats()
+			if stats and item_data.is_consumable():
+				stats.consume_food(item_data.hunger_restore)
+				stats.consume_water(item_data.thirst_restore)
+				stats.consume_medicine(item_data.health_restore, item_data.stress_reduce)
+				EventBus.emit_signal("play_sfx", "consume_item", global_position)
+				queue_free()
+
+func get_save_data() -> Dictionary:
+	return {
+		"item_id": item_data.item_id if item_data else "",
+		"position": global_position,
+		"rotation": global_rotation
+	}
+
+static func spawn_item(item_data: ItemData, position: Vector3, rotation: Vector3 = Vector3.ZERO) -> ItemPickup:
+	var pickup = ItemPickup.new()
+	pickup.item_data = item_data
+	pickup.global_position = position
+	pickup.global_rotation = rotation
+	get_tree().current_scene.add_child(pickup)
+	return pickup

@@ -1,0 +1,318 @@
+extends CharacterBody3D
+class_name PlayerController
+
+## FPS Player Controller for Godot 4.7
+## Features: walk/sprint/crouch/jump, head bob, lean, stamina, interaction raycast
+
+@export_group("Movement")
+@export var walk_speed: float = 4.0
+@export var sprint_speed: float = 8.0
+@export var crouch_speed: float = 2.0
+@export var jump_velocity: float = 5.5
+@export var gravity: float = 9.8 * 2.5
+@export var accel: float = 20.0
+@export var decel: float = 15.0
+@export var air_accel: float = 5.0
+@export var air_decel: float = 2.0
+
+@export_group("Stamina")
+@export var max_stamina: float = 100.0
+@export var stamina: float = 100.0
+@export var stamina_drain_rate: float = 25.0  # per second while sprinting
+@export var stamina_regen_rate: float = 15.0  # per second when not sprinting
+@export var stamina_regen_delay: float = 1.0  # seconds after sprint before regen
+
+@export_group("Camera & Head Bob")
+@export var camera: Camera3D
+@export var head_bob_amount: float = 0.05
+@export var head_bob_speed: float = 12.0
+@export var head_bob_sprint_mult: float = 1.5
+@export var lean_amount: float = 0.15
+@export var lean_speed: float = 8.0
+
+@export_group("Interaction")
+@export var interaction_distance: float = 3.0
+@export var interaction_layer_mask: int = 1  # Layer 1 = interactables
+
+@export_group("References")
+@export var player_stats: PlayerStats
+
+# Internal state
+var _velocity = Vector3.ZERO
+var _target_velocity = Vector3.ZERO
+var _is_sprinting = false
+var _is_crouching = false
+var _is_grounded = false
+var _stamina_regen_timer = 0.0
+var _head_bob_timer = 0.0
+var _lean_target = 0.0
+var _current_lean = 0.0
+var _original_camera_y = 0.0
+var _crouch_height = 1.0
+var _stand_height = 1.8
+
+# Components
+var _interaction_raycast: RayCast3D
+var _camera_pivot: Node3D
+
+signal interacted(target: Node3D, action: String)
+signal stamina_changed(current: float, max: float)
+
+func _ready() -> void:
+	_setup_camera()
+	_setup_interaction_raycast()
+	_setup_collision()
+
+	# Register with GameManager
+	if GameManager:
+		GameManager.player_node = self
+		if player_stats:
+			GameManager.player_stats = player_stats
+		else:
+			player_stats = PlayerStats.new()
+			GameManager.player_stats = player_stats
+
+	_original_camera_y = camera.position.y if camera else 0.0
+	_stand_height = shape.height if shape else 1.8
+	_crouch_height = _stand_height * 0.5
+
+	EventBus.connect("game_paused", _on_game_paused.bind())
+	EventBus.connect("game_loaded", _on_game_loaded.bind())
+
+func _setup_camera() -> void:
+	if not camera:
+		camera = get_node_or_null("Camera3D") or get_node_or_null("Pivot/Camera3D")
+	if camera:
+		camera.make_current()
+
+func _setup_interaction_raycast() -> void:
+	_interaction_raycast = RayCast3D.new()
+	_interaction_raycast.target_position = Vector3(0, 0, -interaction_distance)
+	_interaction_raycast.collision_mask = interaction_layer_mask
+	_interaction_raycast.enabled = true
+	add_child(_interaction_raycast)
+
+func _setup_collision() -> void:
+	# Ensure we have a CollisionShape3D (CapsuleShape3D)
+	if not shape:
+		var capsule = CapsuleShape3D.new()
+		capsule.radius = 0.4
+		capsule.height = 1.0
+		var col_shape = CollisionShape3D.new()
+		col_shape.shape = capsule
+		add_child(col_shape)
+
+func _physics_process(delta: float) -> void:
+	if Input.is_action_just_pressed("pause"):
+		EventBus.emit_signal("game_paused", not GameManager.is_paused() if GameManager.has_method("is_paused") else true)
+
+	_handle_movement_input(delta)
+	_handle_stamina(delta)
+	_apply_movement(delta)
+	_update_head_bob(delta)
+	_update_lean(delta)
+	_check_interaction()
+
+func _handle_movement_input(delta: float) -> void:
+	var input_dir = Vector3.ZERO
+	if Input.is_action_pressed("move_forward"):
+		input_dir.z -= 1
+	if Input.is_action_pressed("move_back"):
+		input_dir.z += 1
+	if Input.is_action_pressed("move_left"):
+		input_dir.x -= 1
+	if Input.is_action_pressed("move_right"):
+		input_dir.x += 1
+
+	input_dir = input_dir.normalized() if input_dir.length() > 0 else Vector3.ZERO
+
+	# Determine movement state
+	var was_sprinting = _is_sprinting
+	var was_crouching = _is_crouching
+
+	_is_crouching = Input.is_action_pressed("crouch")
+	_is_sprinting = Input.is_action_pressed("sprint") and not _is_crouching and input_dir.length() > 0 and stamina > 10.0
+
+	# Calculate target speed
+	var target_speed = walk_speed
+	if _is_sprinting:
+		target_speed = sprint_speed
+	elif _is_crouching:
+		target_speed = crouch_speed
+
+	# Apply stats modifiers
+	if player_stats:
+		target_speed *= player_stats.get_movement_speed_multiplier()
+
+	_target_velocity = (global_transform.basis * input_dir * target_speed)
+
+	# Jump
+	if Input.is_action_just_pressed("jump") and is_on_floor():
+		_velocity.y = jump_velocity
+
+	# Crouch/stand height adjustment
+	_target_crouch_height()
+
+	# Lean input
+	_lean_target = 0.0
+	if Input.is_action_pressed("move_left") and not Input.is_action_pressed("move_right"):
+		_lean_target = -1.0
+	elif Input.is_action_pressed("move_right") and not Input.is_action_pressed("move_left"):
+		_lean_target = 1.0
+
+func _target_crouch_height() -> void:
+	var target_height = _is_crouching ? _crouch_height : _stand_height
+	if shape and abs(shape.height - target_height) > 0.01:
+		shape.height = lerp(shape.height, target_height, 0.2)
+		# Adjust camera height
+		if camera:
+			var cam_target_y = _original_camera_y * (shape.height / _stand_height)
+			camera.position.y = lerp(camera.position.y, cam_target_y, 0.2)
+
+func _handle_stamina(delta: float) -> void:
+	if _is_sprinting and _target_velocity.length() > 0.1:
+		stamina = max(0.0, stamina - stamina_drain_rate * delta)
+		_stamina_regen_timer = 0.0
+	else:
+		_stamina_regen_timer += delta
+		if _stamina_regen_timer >= stamina_regen_delay:
+			stamina = min(max_stamina, stamina + stamina_regen_rate * delta)
+
+	stamina_changed.emit(stamina, max_stamina)
+
+	# Force stop sprint if no stamina
+	if stamina <= 0.0:
+		_is_sprinting = false
+
+func _apply_movement(delta: float) -> void:
+	# Gravity
+	if not is_on_floor():
+		_velocity.y -= gravity * delta
+	else:
+		_velocity.y = 0.0
+
+	# Horizontal movement with acceleration
+	var accel_rate = is_on_floor() ? accel : air_accel
+	var decel_rate = is_on_floor() ? decel : air_decel
+
+	var horizontal_vel = Vector3(_velocity.x, 0, _velocity.z)
+	var target_horizontal = _target_velocity
+
+	if target_horizontal.length() > 0.01:
+		horizontal_vel = horizontal_vel.lerp(target_horizontal, accel_rate * delta)
+	else:
+		horizontal_vel = horizontal_vel.lerp(Vector3.ZERO, decel_rate * delta)
+
+	_velocity.x = horizontal_vel.x
+	_velocity.z = horizontal_vel.z
+
+	velocity = _velocity
+	move_and_slide()
+
+	_is_grounded = is_on_floor()
+
+func _update_head_bob(delta: float) -> void:
+	if not camera or velocity.length() < 0.5:
+		_head_bob_timer = 0.0
+		return
+
+	var speed_mult = _is_sprinting ? head_bob_sprint_mult : 1.0
+	var bob_speed = head_bob_speed * speed_mult * (velocity.length() / sprint_speed)
+	_head_bob_timer += delta * bob_speed
+
+	var bob_y = sin(_head_bob_timer) * head_bob_amount * speed_mult
+	var bob_x = sin(_head_bob_timer * 0.5) * head_bob_amount * 0.3 * speed_mult
+
+	camera.position.y = lerp(camera.position.y, _original_camera_y + bob_y, 0.15)
+	camera.position.x = lerp(camera.position.x, bob_x, 0.15)
+
+func _update_lean(delta: float) -> void:
+	if not camera:
+		return
+
+	_current_lean = lerp(_current_lean, _lean_target * lean_amount, lean_speed * delta)
+	camera.rotation.z = _current_lean
+
+func _check_interaction() -> void:
+	if not _interaction_raycast:
+		return
+
+	_interaction_raycast.global_position = camera.global_position
+	_interaction_raycast.target_position = camera.global_transform.basis.z * -interaction_distance
+
+	# Visual debug (editor only)
+	# if Engine.is_editor_hint(): ...
+
+	var interactable = null
+	var prompt = ""
+
+	if _interaction_raycast.is_colliding():
+		var collider = _interaction_raycast.get_collider()
+		if collider and collider.has_method("get_interaction_prompt"):
+			interactable = collider
+			prompt = collider.get_interaction_prompt()
+		elif collider and collider.get_class() in ["RigidBody3D", "CharacterBody3D", "StaticBody3D"]:
+			# Check for IInteractable pattern (has method or script with interface)
+			if collider.has_method("interact"):
+				interactable = collider
+				prompt = collider.get_interaction_prompt() if collider.has_method("get_interaction_prompt") else "[E] Interact"
+
+	if interactable:
+		EventBus.emit_signal("interaction_available", interactable, prompt)
+		if Input.is_action_just_pressed("interact"):
+			interactable.interact(self)
+			interacted.emit(interactable, "use")
+	else:
+		EventBus.emit_signal("interaction_unavailable", null)
+
+func _unhandled_input(event: InputEvent) -> void:
+	# Terminal toggle
+	if event is InputEventKey and event.pressed and event.keycode == KEY_T:
+		EventBus.emit_signal("terminal_command_entered", "toggle", [])
+
+	# Quick save/load
+	if event is InputEventKey and event.pressed:
+		if event.keycode == KEY_F5:
+			SaveSystem.quick_save()
+		elif event.keycode == KEY_F9:
+			SaveSystem.quick_load()
+
+func _on_game_paused(paused: bool) -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if not paused else Input.MOUSE_MODE_VISIBLE
+	get_tree().paused = paused
+
+func _on_game_loaded(slot: int) -> void:
+	# Player stats restored by GameManager, just reset physics state
+	_velocity = Vector3.ZERO
+	stamina = max_stamina
+
+func get_save_data() -> Dictionary:
+	return {
+		"position": global_position,
+		"rotation": global_rotation,
+		"stamina": stamina,
+		"stats": player_stats ? {
+			"health": player_stats.health,
+			"hunger": player_stats.hunger,
+			"thirst": player_stats.thirst,
+			"sleep": player_stats.sleep,
+			"stress": player_stats.stress,
+			"sanity": player_stats.sanity
+		} : {}
+	}
+
+func apply_save_data(data: Dictionary) -> void:
+	if data.has("position"):
+		global_position = data["position"]
+	if data.has("rotation"):
+		global_rotation = data["rotation"]
+	if data.has("stamina"):
+		stamina = data["stamina"]
+	if data.has("stats") and player_stats:
+		var s = data["stats"]
+		player_stats.health = s.get("health", player_stats.health)
+		player_stats.hunger = s.get("hunger", player_stats.hunger)
+		player_stats.thirst = s.get("thirst", player_stats.thirst)
+		player_stats.sleep = s.get("sleep", player_stats.sleep)
+		player_stats.stress = s.get("stress", player_stats.stress)
+		player_stats.sanity = s.get("sanity", player_stats.sanity)

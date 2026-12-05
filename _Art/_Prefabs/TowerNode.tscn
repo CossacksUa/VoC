@@ -1,0 +1,108 @@
+[gd_scene load_steps=3 format=3 uid://bk5qz8x2j9v7s]
+
+[ext_resource type="Script" path="res://_Scripts/World/TowerNode.gd" id="1_0"]
+
+[node name="TowerNode" type="StaticBody3D"]
+script = ExtResource("1_0")
+collision_layer = 1
+collision_mask = 1
+
+[node name="TowerBase" type="MeshInstance3D" parent="."]
+mesh = CylinderMesh {
+	height = 20.0
+	top_radius = 1.0
+	bottom_radius = 2.0
+}
+material_override = StandardMaterial3D {
+	albedo_color = Color(0.25, 0.25, 0.28, 1)
+	roughness = 0.7
+	metallic = 0.2
+}
+
+[node name="TowerTop" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 20.0, 0)
+mesh = BoxMesh {
+	size = Vector3(4.0, 3.0, 4.0)
+}
+material_override = StandardMaterial3D {
+	albedo_color = Color(0.2, 0.2, 0.22, 1)
+	roughness = 0.6
+	metallic = 0.3
+}
+
+[node name="AntennaArray" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 21.5, 0)
+
+[node name="Antenna_1" type="MeshInstance3D" parent="AntennaArray"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.0, 0, -1.0)
+mesh = CylinderMesh {
+	height = 8.0
+	bottom_radius = 0.05
+	top_radius = 0.02
+}
+material_override = StandardMaterial3D {
+	albedo_color = Color(0.15, 0.15, 0.15, 1)
+	roughness = 0.3
+	metallic = 0.8
+}
+
+[node name="Antenna_2" type="MeshInstance3D" parent="AntennaArray"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.0, 0, -1.0)
+mesh = CylinderMesh {
+	height = 8.0
+	bottom_radius = 0.05
+	top_radius = 0.02
+}
+material_override = StandardMaterial3D {
+	albedo_color = Color(0.15, 0.15, 0.15, 1)
+	roughness = 0.3
+	metallic = 0.8
+}
+
+[node name="Antenna_3" type="MeshInstance3D" parent="AntennaArray"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.0, 0, 1.0)
+mesh = CylinderMesh {
+	height = 8.0
+	bottom_radius = 0.05
+	top_radius = 0.02
+}
+material_override = StandardMaterial3D {
+	albedo_color = Color(0.15, 0.15, 0.15, 1)
+	roughness = 0.3
+	metallic = 0.8
+}
+
+[node name="Antenna_4" type="MeshInstance3D" parent="AntennaArray"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.0, 0, 1.0)
+mesh = CylinderMesh {
+	height = 8.0
+	bottom_radius = 0.05
+	top_radius = 0.02
+}
+material_override = StandardMaterial3D {
+	albedo_color = Color(0.15, 0.15, 0.15, 1)
+	roughness = 0.3
+	metallic = 0.8
+}
+
+[node name="ModulesContainer" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 2.5)
+
+[node name="InteractionArea" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10.0, 0)
+collision_layer = 0
+collision_mask = 1
+monitorable = true
+monitoring = true
+
+[node name="InteractionShape" type="CollisionShape3D" parent="InteractionArea"]
+shape = BoxShape3D {
+	size = Vector3(6.0, 20.0, 6.0)
+}
+
+[node name="StatusLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 23.0, 0)
+light_color = Color(0, 1, 0.3, 1)
+light_energy = 2.0
+light_radius = 5.0
+omni_shadow_enabled = true

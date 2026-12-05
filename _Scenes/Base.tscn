@@ -1,0 +1,143 @@
+[gd_scene load_steps=8 format=3 uid://bk5qz8x2j9v7p]
+
+[ext_resource type="Script" path="res://_Scripts/Player/PlayerController.gd" id="1_0"]
+[ext_resource type="Script" path="res://_Scripts/UI/TerminalSystem.gd" id="2_0"]
+[ext_resource type="PackedScene" path="res://_Art/_Prefabs/Terminal.tscn" id="3_0"]
+[ext_resource type="PackedScene" path="res://_Art/_Prefabs/TowerNode.tscn" id="4_0"]
+[ext_resource type="Script" path="res://_Scripts/World/TowerNode.gd" id="5_0"]
+[ext_resource type="Script" path="res://_Scripts/World/AnomalyZone.gd" id="6_0"]
+[ext_resource type="Script" path="res://_Scripts/Systems/TimeOfDay.gd" id="7_0"]
+[ext_resource type="PackedScene" path="res://_Art/_Prefabs/ItemPickup.tscn" id="8_0"]
+
+[node name="Base" type="Node3D"]
+
+[node name="Environment" type="WorldEnvironment" parent="."]
+environment = ExtResource("7_0")
+
+[node name="Ground" type="StaticBody3D" parent="."]
+collision_layer = 1
+collision_mask = 1
+
+[node name="GroundShape" type="CollisionShape3D" parent="Ground"]
+shape = BoxShape3D {
+	size = Vector3(200, 1, 200)
+}
+
+[node name="GroundMesh" type="MeshInstance3D" parent="Ground"]
+mesh = PlaneMesh {
+	size = Vector2(200, 200)
+	subdivide_width = 20
+	subdivide_depth = 20
+}
+material_override = StandardMaterial3D {
+	albedo_color = Color(0.2, 0.25, 0.15, 1)
+	roughness = 0.9
+}
+
+[node name="BaseBuilding" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+
+[node name="Floor" type="CSGBox3D" parent="BaseBuilding"]
+operation = 0
+size = Vector3(20, 0.3, 15)
+material = StandardMaterial3D {
+	albedo_color = Color(0.15, 0.15, 0.18, 1)
+	roughness = 0.8
+}
+
+[node name="Wall_Back" type="CSGBox3D" parent="BaseBuilding"]
+operation = 0
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, -7.35)
+size = Vector3(20, 5, 0.3)
+material = StandardMaterial3D {
+	albedo_color = Color(0.12, 0.12, 0.15, 1)
+	roughness = 0.7
+}
+
+[node name="Wall_Left" type="CSGBox3D" parent="BaseBuilding"]
+operation = 0
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.85, 2.5, 0)
+size = Vector3(0.3, 5, 15)
+material = StandardMaterial3D {
+	albedo_color = Color(0.12, 0.12, 0.15, 1)
+	roughness = 0.7
+}
+
+[node name="Wall_Right" type="CSGBox3D" parent="BaseBuilding"]
+operation = 0
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.85, 2.5, 0)
+size = Vector3(0.3, 5, 15)
+material = StandardMaterial3D {
+	albedo_color = Color(0.12, 0.12, 0.15, 1)
+	roughness = 0.7
+}
+
+[node name="Wall_Front" type="CSGBox3D" parent="BaseBuilding"]
+operation = 0
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 7.35)
+size = Vector3(10, 5, 0.3)
+material = StandardMaterial3D {
+	albedo_color = Color(0.12, 0.12, 0.15, 1)
+	roughness = 0.7
+}
+
+[node name="Doorway" type="CSGBox3D" parent="BaseBuilding"]
+operation = 1
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 7.35)
+size = Vector3(2, 2.5, 0.5)
+
+[node name="Roof" type="CSGBox3D" parent="BaseBuilding"]
+operation = 0
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.15, 0)
+size = Vector3(20.6, 0.3, 15.6)
+material = StandardMaterial3D {
+	albedo_color = Color(0.1, 0.1, 0.12, 1)
+	roughness = 0.9
+}
+
+[node name="TerminalTable" type="CSGBox3D" parent="BaseBuilding"]
+operation = 0
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 1.0, -3)
+size = Vector3(2, 1, 1)
+material = StandardMaterial3D {
+	albedo_color = Color(0.18, 0.18, 0.2, 1)
+	roughness = 0.6
+}
+
+[node name="Terminal" type="Node3D" parent="BaseBuilding"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 2.2, -3)
+
+[node name="PlayerStart" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 3)
+
+[node name="TowerAlpha" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 200, 0, 0)
+
+[node name="TowerBravo" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -150, 0, 300)
+
+[node name="TowerCharlie" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -250)
+
+[node name="AnomalyZone_Test" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100, 0, 100)
+
+[node name="TestItems" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 1, 5)
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.707, 0, -0.707, 0, 1, 0, 0.707, 0, 0.707, 0, 50, 0)
+light_angular_distance = 0.53
+light_color = Color(1, 0.95, 0.85, 1)
+light_energy = 3.0
+light_shadow_enabled = true
+light_shadow_max_distance = 200.0
+light_shadow_normal_bias = 0.3
+light_shadow_bias = 0.01
+
+[node name="SkyLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.707, 0, 0.707, 0, 1, 0, -0.707, 0, -0.707, 0, 50, 0)
+light_angular_distance = 0.53
+light_color = Color(0.3, 0.4, 0.6, 1)
+light_energy = 0.5
+light_shadow_enabled = false

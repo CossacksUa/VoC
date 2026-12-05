@@ -1,0 +1,145 @@
+[gd_scene load_steps=4 format=3 uid://bk5qz8x2j9v7q]
+
+[ext_resource type="Script" path="res://_Scripts/UI/TerminalSystem.gd" id="1_0"]
+[ext_resource type="Shader" path="res://_Art/_Materials/CRTShader.gdshader" id="2_0"]
+[ext_resource type="FontFile" path="res://_UI/Fonts/JetBrainsMono-Regular.ttf" id="3_0"]
+
+[node name="Terminal" type="StaticBody3D"]
+collision_layer = 1
+collision_mask = 1
+
+[node name="TerminalMesh" type="MeshInstance3D" parent="."]
+mesh = BoxMesh {
+	size = Vector3(0.8, 1.2, 0.5)
+}
+material_override = StandardMaterial3D {
+	albedo_color = Color(0.08, 0.08, 0.1, 1)
+	roughness = 0.3
+	metallic = 0.7
+}
+
+[node name="Screen" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0.255)
+mesh = PlaneMesh {
+	size = Vector2(0.6, 0.45)
+}
+material_override = StandardMaterial3D {
+	albedo_color = Color(0.0, 0.1, 0.0, 1)
+	roughness = 0.1
+	emission_enabled = true
+	emission_color = Color(0.0, 0.3, 0.0, 1)
+	emission_energy_multiplier = 0.5
+}
+
+[node name="TerminalUI" type="CanvasLayer" parent="Screen"]
+layer = 1
+follow_viewport_enabled = true
+
+[node name="TerminalControl" type="Control" parent="TerminalUI"]
+anchors_preset = 15
+offset_left = 10.0
+offset_top = 10.0
+offset_right = -10.0
+offset_bottom = -10.0
+
+[node name="Background" type="Panel" parent="TerminalControl"]
+theme_override_styles/panel = StyleBoxFlat {
+	bg_color = Color(0.0, 0.05, 0.0, 0.95)
+	border_width_top = 2
+	border_width_bottom = 2
+	border_width_left = 2
+	border_width_right = 2
+	border_color = Color(0.0, 0.4, 0.0, 1)
+	corner_radius_top_left = 4
+	corner_radius_top_right = 4
+	corner_radius_bottom_left = 4
+	corner_radius_bottom_right = 4
+}
+
+[node name="OutputLabel" type="RichTextLabel" parent="TerminalControl"]
+anchors_preset = 15
+offset_left = 8.0
+offset_top = 8.0
+offset_right = -8.0
+offset_bottom = 40.0
+bbcode_enabled = true
+scroll_following = true
+mouse_filter = 0
+theme_override_fonts/normal_font = ExtResource("3_0")
+theme_override_font_sizes/normal_font_size = 14
+theme_override_colors/font_color = Color(0.7, 1.0, 0.7, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 1
+custom_minimum_size = Vector2(0, 300)
+
+[node name="InputContainer" type="HBoxContainer" parent="TerminalControl"]
+anchors_preset = 8
+offset_left = 8.0
+offset_top = -36.0
+offset_right = -8.0
+offset_bottom = -8.0
+
+[node name="PromptLabel" type="Label" parent="InputContainer"]
+text = "root@vostok-7:~$ "
+theme_override_fonts/normal_font = ExtResource("3_0")
+theme_override_font_sizes/normal_font_size = 14
+theme_override_colors/font_color = Color(0.0, 1.0, 0.4, 1)
+
+[node name="InputLine" type="LineEdit" parent="InputContainer"]
+theme_override_fonts/normal_font = ExtResource("3_0")
+theme_override_font_sizes/normal_font_size = 14
+theme_override_colors/font_color = Color(0.7, 1.0, 0.7, 1)
+theme_override_colors/caret_color = Color(0.0, 1.0, 0.4, 1)
+theme_override_colors/selection_color = Color(0.0, 0.5, 0.2, 1)
+theme_override_styles/normal = StyleBoxFlat {
+	bg_color = Color(0, 0, 0, 0)
+	border_width_top = 0
+	border_width_bottom = 1
+	border_width_left = 0
+	border_width_right = 0
+	border_color = Color(0.0, 0.4, 0.0, 1)
+}
+theme_override_styles/focus = StyleBoxFlat {
+	bg_color = Color(0, 0, 0, 0)
+	border_width_top = 0
+	border_width_bottom = 1
+	border_width_left = 0
+	border_width_right = 0
+	border_color = Color(0.0, 1.0, 0.4, 1)
+}
+theme_override_styles/read_only = StyleBoxFlat {
+	bg_color = Color(0, 0, 0, 0)
+}
+theme_override_styles/disabled = StyleBoxFlat {
+	bg_color = Color(0, 0, 0, 0)
+}
+expand_to_text_length = true
+
+[node name="ScanlinesEffect" type="ColorRect" parent="TerminalControl"]
+anchors_preset = 15
+color = Color(0, 0, 0, 0)
+material = ShaderMaterial {
+	shader = ExtResource("2_0")
+	shader_parameters/glitch_intensity = 0.0
+	shader_parameters/scanline_strength = 0.15
+	shader_parameters/scanline_speed = 2.0
+}
+
+[node name="InteractionArea" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, 0.8)
+collision_layer = 0
+collision_mask = 1
+monitorable = true
+monitoring = true
+
+[node name="InteractionShape" type="CollisionShape3D" parent="InteractionArea"]
+shape = BoxShape3D {
+	size = Vector3(1.5, 2.0, 1.0)
+}
+
+[node name="StatusLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, 0.1)
+light_color = Color(0.0, 1.0, 0.4, 1)
+light_energy = 0.5
+light_radius = 1.0
+omni_shadow_enabled = false

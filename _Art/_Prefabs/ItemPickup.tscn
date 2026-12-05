@@ -1,0 +1,40 @@
+[gd_scene load_steps=3 format=3 uid://bk5qz8x2j9v7r]
+
+[ext_resource type="Script" path="res://_Scripts/World/ItemPickup.gd" id="1_0"]
+
+[node name="ItemPickup" type="RigidBody3D"]
+script = ExtResource("1_0")
+rigid_body_mode = 3  # KINEMATIC (we animate position manually)
+collision_layer = 1
+collision_mask = 1
+mass = 0.5
+
+[node name="MeshInstance" type="MeshInstance3D" parent="."]
+mesh = BoxMesh {
+	size = Vector3(0.3, 0.3, 0.3)
+}
+material_override = StandardMaterial3D {
+	albedo_color = Color(0.8, 0.6, 0.2, 1)
+	roughness = 0.4
+	metallic = 0.1
+}
+
+[node name="InteractionArea" type="Area3D" parent="."]
+collision_layer = 0
+collision_mask = 1
+monitorable = true
+monitoring = true
+
+[node name="CollisionShape" type="CollisionShape3D" parent="InteractionArea"]
+shape = SphereShape3D {
+	radius = 1.5
+}
+
+[node name="Label" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 2
+visible = false

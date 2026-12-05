@@ -1,0 +1,74 @@
+# Godot 4.7 specific
+.godot/
+**/.godot/
+
+# Imported translations (auto-generated from CSV)
+*_translation_*.csv
+
+# Mono/.NET
+**/bin/
+**/obj/
+*.sln
+*.csproj
+*.pidb
+*.suo
+*.user
+*.userprefs
+*.dsym
+
+# Builds
+*.exe
+*.app
+*.apk
+*.aab
+*.ipa
+*.xap
+*.zip
+*.tar.gz
+export_presets.cfg
+
+# VS Code / IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Logs
+*.log
+logs/
+
+# Temp
+tmp/
+temp/
+*.tmp
+
+# Shader cache (auto-generated)
+**/shader_cache/
+
+# Editor cache
+.editor/
+**/editor_script_doc_cache*
+**/editor_layout.cfg
+**/project_metadata.cfg
+**/script_editor_cache.cfg
+**/uid_cache.bin
+**/global_script_class_cache.cfg
+**/filesystem_cache*
+
+# Imported files (can be regenerated)
+**/.import/
+**/*.import
+**/*.remap
+**/*.ctex
+**/*.md5
+
+# Godot 4 specific
+**/global_constants.cfg
+**/project_icons/
