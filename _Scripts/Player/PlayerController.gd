@@ -36,6 +36,7 @@ class_name PlayerController
 
 @export_group("References")
 @export var player_stats: PlayerStats
+@export var inventory: Inventory
 
 # Internal state
 var _velocity = Vector3.ZERO
@@ -66,6 +67,7 @@ func _ready() -> void:
 	_setup_camera()
 	_setup_interaction_raycast()
 	_setup_collision()
+	_setup_inventory()
 
 	# Register with GameManager
 	if _game_manager:
@@ -115,6 +117,20 @@ func _setup_collision() -> void:
 		var col_shape = CollisionShape3D.new()
 		col_shape.shape = capsule
 		add_child(col_shape)
+
+func _setup_inventory() -> void:
+	# Create inventory if not assigned
+	if not inventory:
+		inventory = Inventory.new()
+		inventory.max_slots = 30
+		inventory.max_weight = 50.0
+
+	# Initialize ItemDatabase (singleton)
+	ItemDatabase.get_instance()
+
+	# Connect inventory signals
+	inventory.inventory_changed.connect(_on_inventory_changed.bind())
+	inventory.weight_changed.connect(_on_weight_changed.bind())
 
 func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("pause"):
@@ -287,6 +303,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and event.keycode == KEY_T:
 		_event_bus.emit_signal("terminal_command_entered", "toggle", [])
 
+	# Inventory toggle
+	if event is InputEventKey and event.pressed and event.keycode == KEY_TAB:
+		_toggle_inventory()
+
 	# Quick save/load
 	if event is InputEventKey and event.pressed:
 		if event.keycode == KEY_F5:
@@ -333,3 +353,50 @@ func apply_save_data(data: Dictionary) -> void:
 		player_stats.sleep = s.get("sleep", player_stats.sleep)
 		player_stats.stress = s.get("stress", player_stats.stress)
 		player_stats.sanity = s.get("sanity", player_stats.sanity)
+
+# ===== INVENTORY =====
+func get_inventory() -> Inventory:
+	return inventory
+
+func _toggle_inventory() -> void:
+	var inv_ui = get_tree().current_scene.get_node_or_null("InventoryUI")
+	if not inv_ui:
+		# Load and instance inventory UI
+		var inv_scene = preload("res://_Scenes/InventoryUI.tscn")
+		inv_ui = inv_scene.instantiate()
+		inv_ui.name = "InventoryUI"
+		get_tree().current_scene.add_child(inv_ui)
+
+	if inv_ui.visible:
+		_close_inventory()
+	else:
+		_open_inventory(inv_ui)
+
+func _open_inventory(inv_ui: Control) -> void:
+	if not inventory:
+		return
+
+	inv_ui.set_inventory(inventory)
+	inv_ui.visible = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	get_tree().paused = true
+
+	# Emit signal for other systems
+	EventBus.emit_signal("inventory_opened")
+
+func _close_inventory() -> void:
+	var inv_ui = get_tree().current_scene.get_node_or_null("InventoryUI")
+	if inv_ui:
+		inv_ui.visible = false
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	get_tree().paused = false
+	EventBus.emit_signal("inventory_closed")
+
+func _on_inventory_changed() -> void:
+	# Could trigger UI refresh, save dirty flag, etc.
+	pass
+
+func _on_weight_changed(current: float, max_w: float) -> void:
+	# Could trigger UI warning at high weight
+	if current / max_w > 0.9:
+		EventBus.show_notification("Inventory nearly full!", 3.0, "warning")

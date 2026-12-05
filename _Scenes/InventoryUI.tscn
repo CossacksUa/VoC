@@ -1,0 +1,107 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://_Scripts/UI/InventoryUI.gd" id="1_0"]
+
+[node name="InventoryUI" type="Control" layout_mode=3 anchors_preset=15 script=ExtResource("1_0")]
+offset_left = 100.0
+offset_top = 100.0
+offset_right = -100.0
+offset_bottom = -100.0
+
+[node name="Background" type="Panel" parent="." layout_mode=3 anchors_preset=15]
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+theme_override_colors/panel_color = Color(0.05, 0.05, 0.08, 0.95)
+
+[node name="Header" type="HBoxContainer" parent="." layout_mode=2 anchor_right=1.0 anchor_bottom=1.0 offset_left=10.0 offset_top=10.0 offset_right=-10.0 custom_minimum_size=Vector2(0, 50)]
+alignment = 1
+
+[node name="Title" type="Label" parent="Header" layout_mode=2]
+theme_override_colors/font_color = Color(0, 0.9, 0.5, 1)
+theme_override_font_sizes/font_size = 24
+text = "INVENTORY"
+horizontal_alignment = 0
+
+[node name="Spacer" type="Control" parent="Header" layout_mode=2]
+custom_minimum_size = Vector2(20, 0)
+
+[node name="WeightContainer" type="HBoxContainer" parent="Header" layout_mode=2]
+theme_override_constants/separation = 10
+
+[node name="WeightLabel" type="Label" parent="Header/WeightContainer" layout_mode=2]
+theme_override_colors/font_color = Color(0.8, 0.8, 0.8, 1)
+theme_override_font_sizes/font_size = 14
+text = "Weight: 0.0 / 50.0 kg"
+horizontal_alignment = 1
+
+[node name="WeightBar" type="ProgressBar" parent="Header/WeightContainer" layout_mode=2]
+custom_minimum_size = Vector2(200, 20)
+max_value = 50.0
+value = 0.0
+
+[node name="SlotCountLabel" type="Label" parent="Header" layout_mode=2]
+theme_override_colors/font_color = Color(0.6, 0.6, 0.6, 1)
+theme_override_font_sizes/font_size = 14
+text = "Slots: 0/30"
+
+[node name="SortDropdown" type="OptionButton" parent="Header" layout_mode=2]
+custom_minimum_size = Vector2(150, 30)
+
+[node name="CloseHint" type="Label" parent="Header" layout_mode=2]
+theme_override_colors/font_color = Color(0.4, 0.4, 0.4, 1)
+theme_override_font_sizes/font_size = 12
+text = "[TAB] Close"
+horizontal_alignment = 1
+
+[node name="GridContainer" name="GridContainer" type="GridContainer" parent="." layout_mode=3 anchors_preset=15 offset_left=10.0 offset_top=70.0 offset_right=-10.0 offset_bottom=60.0]
+columns = 6
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 4
+
+[node name="Footer" type="HBoxContainer" parent="." layout_mode=2 anchor_right=1.0 anchor_bottom=1.0 offset_left=10.0 offset_top=-50.0 offset_right=-10.0 offset_bottom=-10.0]
+alignment = 1
+theme_override_constants/separation = 20
+
+[node name="Shortcuts" type="Label" parent="Footer" layout_mode=2]
+theme_override_colors/font_color = Color(0.5, 0.5, 0.5, 1)
+theme_override_font_sizes/font_size = 12
+text = "LMB: Drag | RMB: Context Menu | Hover: Tooltip"
+horizontal_alignment = 1
+
+[node name="TooltipPanel" name="TooltipPanel" type="Panel" parent="." layout_mode=3 anchors_preset=0]
+visible = false
+custom_minimum_size = Vector2(250, 0)
+theme_override_colors/panel_color = Color(0.08, 0.08, 0.12, 0.98)
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_bottom = 8
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_right = 12
+
+[node name="TooltipContent" type="VBoxContainer" parent="TooltipPanel" layout_mode=3 anchors_preset=15]
+theme_override_constants/separation = 6
+
+[node name="TooltipName" name="TooltipName" type="Label" parent="TooltipPanel/TooltipContent" layout_mode=2]
+theme_override_colors/font_color = Color(1, 0.9, 0.4, 1)
+theme_override_font_sizes/font_size = 16
+text = "Item Name"
+horizontal_alignment = 0
+
+[node name="TooltipDescription" name="TooltipDescription" type="Label" parent="TooltipPanel/TooltipContent" layout_mode=2]
+theme_override_colors/font_color = Color(0.7, 0.7, 0.7, 1)
+theme_override_font_sizes/font_size = 13
+autowrap_mode = 1
+text = "Item description goes here..."
+horizontal_alignment = 0
+
+[node name="TooltipSeparator" type="HSeparator" parent="TooltipPanel/TooltipContent" layout_mode=2]
+
+[node name="TooltipStats" name="TooltipStats" type="VBoxContainer" parent="TooltipPanel/TooltipContent" layout_mode=2]
+theme_override_constants/separation = 2
+
+[node name="TooltipActions" name="TooltipActions" type="HBoxContainer" parent="TooltipPanel/TooltipContent" layout_mode=2]
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="ContextMenu" name="ContextMenu" type="PopupMenu" parent="." layout_mode=3 anchors_preset=0]

@@ -11,6 +11,7 @@
 [ext_resource type="PackedScene" path="res://_Art/_Prefabs/AnomalyZone.tscn" id="10_0"]
 [ext_resource type="PackedScene" path="res://_Scenes/DialogueUI.tscn" id="9_0"]
 [ext_resource type="Script" path="res://_Scripts/World/BaseLevel.gd" id="11_0"]
+[ext_resource type="PackedScene" path="res://_Scenes/InventoryUI.tscn" id="12_0"]
 
 [node name="Base" type="Node3D"]
 script = ExtResource("11_0")
@@ -123,3 +124,6 @@ light_angular_distance = 0.53
 light_color = Color(0.3, 0.4, 0.6, 1)
 light_energy = 0.5
 light_shadow_enabled = false
+
+[node name="InventoryUI" type="Node3D" parent="."]
+instance = ExtResource("12_0")

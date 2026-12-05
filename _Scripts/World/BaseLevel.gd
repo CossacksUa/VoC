@@ -9,6 +9,9 @@ extends Node3D
 var time_of_day: TimeOfDay
 
 func _ready() -> void:
+	# Initialize ItemDatabase (singleton)
+	preload("res://_Data/Inventory/ItemDatabase.gd").get_instance()
+
 	time_of_day = preload("res://_Scripts/Systems/TimeOfDay.gd").new()
 
 	# Get nested nodes via paths
@@ -20,6 +23,9 @@ func _ready() -> void:
 	_setup_ground_material(ground_mesh)
 	_setup_building_materials()
 	_apply_time_of_day()
+
+	# Spawn test items
+	_spawn_test_items()
 
 	# Spawn player
 	_spawn_player()
@@ -103,3 +109,33 @@ func _apply_time_of_day() -> void:
 	if environment and environment.environment:
 		var env = time_of_day.get_environment()
 		environment.environment = env
+
+func _spawn_test_items() -> void:
+	var test_items_node = get_node_or_null("TestItems")
+	if not test_items_node:
+		return
+
+	var item_db = ItemDatabase.get_instance()
+	if not item_db:
+		return
+
+	# Spawn a few test items around the base
+	var test_items = [
+		{"item_id": "item_ration_standard", "pos": Vector3(5, 1, 5)},
+		{"item_id": "item_water_bottle", "pos": Vector3(6, 1, 5)},
+		{"item_id": "item_medkit_basic", "pos": Vector3(7, 1, 5)},
+		{"item_id": "comp_electronic", "pos": Vector3(5, 1, 6)},
+		{"item_id": "comp_mechanical", "pos": Vector3(6, 1, 6)},
+		{"item_id": "item_battery", "pos": Vector3(7, 1, 6)},
+		{"item_id": "item_filter", "pos": Vector3(5, 1, 7)},
+		{"item_id": "item_antipsychotics", "pos": Vector3(6, 1, 7)},
+	]
+
+	for item_info in test_items:
+		var item_data = item_db.create_item_instance(item_info.item_id)
+		if item_data:
+			var pickup_scene = preload("res://_Art/_Prefabs/ItemPickup.tscn")
+			var pickup = pickup_scene.instantiate()
+			pickup.item_data = item_data
+			pickup.global_position = item_info.pos
+			test_items_node.add_child(pickup)

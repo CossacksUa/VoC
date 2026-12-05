@@ -14,6 +14,8 @@ signal player_stats_changed(stat_name: String, old_value: float, new_value: floa
 signal player_health_changed(current: float, max: float)
 signal player_stress_changed(current: float, max: float)
 signal player_inventory_changed()
+signal inventory_opened()
+signal inventory_closed()
 
 # World Signals
 signal tower_repaired(tower_id: String, module_type: String)
