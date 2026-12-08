@@ -4,6 +4,39 @@ class_name PlayerController
 ## FPS Player Controller for Godot 4.7
 ## Features: walk/sprint/crouch/jump, head bob, lean, stamina, interaction raycast
 
+## The project defines NO custom input actions (project.godot stays untouched), so
+## every action this controller polls is registered here, in code, once at start-up.
+const PHYSICAL_KEY_ACTIONS := {
+	"move_forward": KEY_W,
+	"move_back": KEY_S,
+	"move_left": KEY_A,
+	"move_right": KEY_D,
+	"jump": KEY_SPACE,
+	"interact": KEY_E,
+}
+const KEYCODE_ACTIONS := {
+	"sprint": KEY_SHIFT,
+	"crouch": KEY_CTRL,
+	"pause": KEY_ESCAPE,
+}
+
+static func ensure_input_actions() -> void:
+	for action: String in PHYSICAL_KEY_ACTIONS:
+		_register_action(action, PHYSICAL_KEY_ACTIONS[action], true)
+	for action: String in KEYCODE_ACTIONS:
+		_register_action(action, KEYCODE_ACTIONS[action], false)
+
+static func _register_action(action: String, key: Key, physical: bool) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action, 0.2)
+	if InputMap.action_get_events(action).is_empty():
+		var event := InputEventKey.new()
+		if physical:
+			event.physical_keycode = key
+		else:
+			event.keycode = key
+		InputMap.action_add_event(action, event)
+
 @export_group("Movement")
 @export var walk_speed: float = 4.0
 @export var sprint_speed: float = 8.0
@@ -30,6 +63,10 @@ class_name PlayerController
 @export var lean_amount: float = 0.15
 @export var lean_speed: float = 8.0
 
+@export_group("Mouse Look")
+@export var mouse_sensitivity: float = 0.0025
+@export var max_pitch_degrees: float = 85.0
+
 @export_group("Interaction")
 @export var interaction_distance: float = 3.0
 @export var interaction_layer_mask: int = 1  # Layer 1 = interactables
@@ -55,6 +92,7 @@ var _stand_height = 1.8
 # Components
 var _interaction_raycast: RayCast3D
 var _camera_pivot: Node3D
+var _inventory_ui: Control = null
 
 @onready var _game_manager = get_node("/root/GameManager")
 @onready var _event_bus = get_node("/root/EventBus")
@@ -64,6 +102,10 @@ signal interacted(target: Node3D, action: String)
 signal stamina_changed(current: float, max: float)
 
 func _ready() -> void:
+	# ItemPickup/TowerNode/AnomalyZone all test body.is_in_group("player"); the
+	# player was never added to that group, so "player nearby" never triggered.
+	add_to_group("player")
+	ensure_input_actions()
 	_setup_camera()
 	_setup_interaction_raycast()
 	_setup_collision()
@@ -87,6 +129,8 @@ func _ready() -> void:
 	_event_bus.connect("game_paused", _on_game_paused.bind())
 	_event_bus.connect("game_loaded", _on_game_loaded.bind())
 
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED  # needed for mouse look
+
 func _setup_camera() -> void:
 	if not camera:
 		var cam = get_node_or_null("Camera3D") or get_node_or_null("Pivot/Camera3D")
@@ -102,10 +146,15 @@ func _setup_camera() -> void:
 
 func _setup_interaction_raycast() -> void:
 	_interaction_raycast = RayCast3D.new()
+	# The ray is a child of the CAMERA, so its local -Z is the view direction.
 	_interaction_raycast.target_position = Vector3(0, 0, -interaction_distance)
 	_interaction_raycast.collision_mask = interaction_layer_mask
 	_interaction_raycast.enabled = true
-	add_child(_interaction_raycast)
+	_interaction_raycast.add_exception(self)  # never hit our own body
+	if camera:
+		camera.add_child(_interaction_raycast)
+	else:
+		add_child(_interaction_raycast)
 
 func _setup_collision() -> void:
 	# Ensure we have a CollisionShape3D (CapsuleShape3D)
@@ -266,12 +315,19 @@ func _update_lean(delta: float) -> void:
 	_current_lean = lerp(_current_lean, _lean_target * lean_amount, lean_speed * delta)
 	camera.rotation.z = _current_lean
 
-func _check_interaction() -> void:
-	if not _interaction_raycast:
-		return
+func _apply_mouse_look(relative: Vector2) -> void:
+	rotate_y(-relative.x * mouse_sensitivity)
+	if camera:
+		var pitch := camera.rotation.x - relative.y * mouse_sensitivity
+		var limit := deg_to_rad(max_pitch_degrees)
+		camera.rotation.x = clamp(pitch, -limit, limit)
 
-	_interaction_raycast.global_position = camera.global_position
-	_interaction_raycast.target_position = camera.global_transform.basis.z * -interaction_distance
+func _check_interaction() -> void:
+	if _interaction_raycast == null or camera == null:
+		return
+	# The ray now rides along with the camera. Before it was a child of the body
+	# while being re-aimed from the camera's GLOBAL basis, which applied the yaw
+	# twice: it only pointed where the player looked while facing exactly -Z.
 
 	# Visual debug (editor only)
 	# if Engine.is_editor_hint(): ...
@@ -299,6 +355,10 @@ func _check_interaction() -> void:
 		_event_bus.emit_signal("interaction_unavailable", null)
 
 func _unhandled_input(event: InputEvent) -> void:
+	# Mouse look (only while the cursor is captured, i.e. no UI is open)
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		_apply_mouse_look(event.relative)
+
 	# Terminal toggle
 	if event is InputEventKey and event.pressed and event.keycode == KEY_T:
 		_event_bus.emit_signal("terminal_command_entered", "toggle", [])
@@ -358,25 +418,53 @@ func apply_save_data(data: Dictionary) -> void:
 func get_inventory() -> Inventory:
 	return inventory
 
-func _toggle_inventory() -> void:
-	var inv_ui = get_tree().current_scene.get_node_or_null("InventoryUI")
-	if not inv_ui:
-		# Load and instance inventory UI
-		var inv_scene = preload("res://_Scenes/InventoryUI.tscn")
-		inv_ui = inv_scene.instantiate()
-		inv_ui.name = "InventoryUI"
-		get_tree().current_scene.add_child(inv_ui)
+## Used by Inventory.use_item() and ItemPickup: without it, consuming a medkit or
+## eating a ration reported "Missing method" and applied no effect.
+func get_player_stats() -> PlayerStats:
+	return player_stats
 
+func _toggle_inventory() -> void:
+	var inv_ui := _get_inventory_ui()
+	if inv_ui == null:
+		return
 	if inv_ui.visible:
 		_close_inventory()
 	else:
 		_open_inventory(inv_ui)
 
+## Returns the inventory screen, creating it on first use. Levels also contain a
+## stray Node3D called "InventoryUI": only a Control is accepted here. The old code
+## fed that Node3D into _open_inventory(inv_ui: Control) and raised a type error.
+func _get_inventory_ui() -> Control:
+	if _inventory_ui != null and is_instance_valid(_inventory_ui):
+		return _inventory_ui
+
+	var scene_root: Node = get_tree().current_scene
+	if scene_root == null:
+		return null
+
+	for child in scene_root.get_children():
+		if child is Control and child.name.begins_with("InventoryUI"):
+			_inventory_ui = child
+			_inventory_ui.process_mode = Node.PROCESS_MODE_ALWAYS  # input while paused
+			return _inventory_ui
+
+	var inv_scene: PackedScene = preload("res://_Scenes/InventoryUI.tscn")
+	var instance: Node = inv_scene.instantiate()
+	if instance is Control:
+		_inventory_ui = instance
+		_inventory_ui.name = "InventoryUIScreen"
+		_inventory_ui.visible = false
+		_inventory_ui.process_mode = Node.PROCESS_MODE_ALWAYS
+		scene_root.add_child(_inventory_ui)
+	return _inventory_ui
+
 func _open_inventory(inv_ui: Control) -> void:
-	if not inventory:
+	if not inventory or inv_ui == null:
 		return
 
-	inv_ui.set_inventory(inventory)
+	if inv_ui.has_method("set_inventory"):
+		inv_ui.call("set_inventory", inventory)
 	inv_ui.visible = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().paused = true
@@ -385,9 +473,8 @@ func _open_inventory(inv_ui: Control) -> void:
 	EventBus.emit_signal("inventory_opened")
 
 func _close_inventory() -> void:
-	var inv_ui = get_tree().current_scene.get_node_or_null("InventoryUI")
-	if inv_ui:
-		inv_ui.visible = false
+	if _inventory_ui != null and is_instance_valid(_inventory_ui):
+		_inventory_ui.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	get_tree().paused = false
 	EventBus.emit_signal("inventory_closed")

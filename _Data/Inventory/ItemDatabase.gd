@@ -79,19 +79,13 @@ func get_items_by_rarity(rarity: int) -> Array[ItemData]:
 
 ## Create ItemData instance from item_id (for spawning/drops)
 func create_item_instance(item_id: String) -> ItemData:
-	var template = get_item(item_id)
+	var template := get_item(item_id)
 	if template:
-		var instance = ItemData.new()
-		# Copy all exported properties
-		var props = ["item_id", "display_name", "description", "item_type", "rarity",
-			"icon", "world_scene", "preview_mesh", "weight", "max_stack", "value",
-			"health_restore", "hunger_restore", "thirst_restore", "stress_reduce",
-			"sanity_restore", "radiation_reduce", "use_time", "consumable", "equippable",
-			"equipment_slot", "can_be_crafted", "crafting_category", "disassembly_yield", "disk_data"]
-		for prop in props:
-			if template.has_property(prop):
-				instance.set(prop, template.get(prop))
-		return instance
+		# Resource.duplicate() returns an independent copy that keeps sharing
+		# sub-resources (icon, world_scene). The old version called
+		# Object.has_property(), which does not exist in Godot 4, so this
+		# function always returned null and no item was ever spawned.
+		return template.duplicate() as ItemData
 	return null
 
 ## Resolve inventory save data (convert item_ids to ItemData resources)

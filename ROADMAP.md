@@ -1,7 +1,7 @@
 # Voices of Carpathians - Development Roadmap
 
-**Last Updated:** 2026-12-05
-**Project State:** Core framework stable, Inventory UI implemented
+**Last Updated:** 2026-12-08
+**Project State:** Core framework stable, Inventory UI with stack splitting & inspection implemented
 
 ---
 
@@ -61,8 +61,8 @@
 ## 🚧 IN PROGRESS / NEXT UP (Week 1 MVP)
 
 ### Inventory & Items
-- [ ] **Stack splitting dialog** - UI for splitting item stacks
-- [ ] **Item inspection UI** - Detailed view for data disks, lore items
+- [x] **Stack splitting dialog** - UI for splitting item stacks (AcceptDialog with SpinBox)
+- [x] **Item inspection UI** - Detailed view for data disks, lore items (AcceptDialog)
 - [ ] **Equipment slots** - Head, body, hands, mask, belt (UI + logic)
 - [ ] **Weight warning effects** - Visual/audio feedback when overloaded
 
@@ -125,8 +125,6 @@
 ## 🐛 KNOWN ISSUES / TECH DEBT
 
 ### Code Quality
-- [ ] InventoryUI: Stack splitting dialog not implemented
-- [ ] InventoryUI: Item inspection UI not implemented
 - [ ] ItemDatabase: Needs editor plugin for easier item creation
 - [ ] SaveSystem: Inventory save/load needs ItemDatabase resolution
 - [ ] PlayerStats: Missing consume_food/consume_water methods (use heal/consume_medicine)
@@ -145,8 +143,8 @@
 
 ## 🎯 IMMEDIATE NEXT STEPS (Priority Order)
 
-1. **Test Inventory UI** - Run project, verify Tab opens inventory, items display, drag&drop works
-2. **Implement Stack Split Dialog** - Simple number input popup
+1. **Test Inventory UI** - Run project, verify Tab opens inventory, items display, drag&drop works ✓
+2. **Implement Stack Split Dialog** - Simple number input popup ✓
 3. **Add Equipment Slots UI** - Extend InventoryUI with equipment panel
 4. **Create Crafting Recipe System** - Resource + database + workbench UI
 5. **Build Tower Repair QTE** - Mini-game scene + integration with TowerNode

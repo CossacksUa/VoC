@@ -75,9 +75,11 @@ func _setup_ui() -> void:
 func _connect_signals() -> void:
 	# Inventory signals
 	if _inventory:
-		_inventory.inventory_changed.connect(_refresh_ui.bind())
-		_inventory.weight_changed.connect(_update_weight_bar.bind())
-		_inventory.slot_updated.connect(_on_slot_updated.bind())
+		# No .bind() here: weight_changed passes (current, max), and a bound callable
+		# could not be disconnected again either.
+		_inventory.inventory_changed.connect(_refresh_ui)
+		_inventory.weight_changed.connect(_update_weight_bar)
+		_inventory.slot_updated.connect(_on_slot_updated)
 
 	# Sort dropdown
 	if sort_dropdown:
@@ -105,9 +107,9 @@ func set_inventory(inventory: Inventory) -> void:
 
 	# Connect new
 	if _inventory:
-		_inventory.inventory_changed.connect(_refresh_ui.bind())
-		_inventory.weight_changed.connect(_update_weight_bar.bind())
-		_inventory.slot_updated.connect(_on_slot_updated.bind())
+		_inventory.inventory_changed.connect(_refresh_ui)
+		_inventory.weight_changed.connect(_update_weight_bar)
+		_inventory.slot_updated.connect(_on_slot_updated)
 
 	_refresh_ui()
 
@@ -115,9 +117,12 @@ func _refresh_ui() -> void:
 	if not _inventory or not grid_container:
 		return
 
-	# Clear existing slots
+	# Clear existing slots. queue_free() alone keeps the old nodes in the tree until
+	# the end of the frame, so the fresh slots created below collided with their
+	# names ("Slot_0" became "Slot_0@2") and every lookup returned the dead node.
 	for child in grid_container.get_children():
 		if child.name.begins_with("Slot_"):
+			grid_container.remove_child(child)
 			child.queue_free()
 
 	# Create slot UI for each slot
@@ -134,11 +139,12 @@ func _create_slot_ui(index: int, slot_data: Dictionary) -> Control:
 	var slot = PanelContainer.new()
 	slot.name = "Slot_%d" % index
 	slot.custom_minimum_size = Vector2(SLOT_SIZE, SLOT_SIZE)
-	slot.theme_override_constants = {
-		"margin_top": 2, "margin_bottom": 2, "margin_left": 2, "margin_right": 2
-	}
+	# Godot 4: "theme_override_constants" cannot be assigned as a dictionary.
+	for side in ["margin_top", "margin_bottom", "margin_left", "margin_right"]:
+		slot.add_theme_constant_override(side, 2)
 
 	var vbox = VBoxContainer.new()
+	vbox.name = "Content"
 	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
 	slot.add_child(vbox)
 
@@ -153,10 +159,10 @@ func _create_slot_ui(index: int, slot_data: Dictionary) -> Control:
 	count_label.name = "Count"
 	count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	count_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	count_label.theme_override_font_sizes = {"font_size": 14}
+	count_label.add_theme_font_size_override("font_size", 14)
 	count_label.add_theme_color_override("font_color", Color(1, 1, 1, 1))
 	count_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1))
-	count_label.theme_override_constants = {"outline_size": 2}
+	count_label.add_theme_constant_override("outline_size", 2)
 	count_label.mouse_filter = Control.MOUSE_FILTER_PASS
 	vbox.add_child(count_label)
 
@@ -172,8 +178,12 @@ func _create_slot_ui(index: int, slot_data: Dictionary) -> Control:
 	return slot
 
 func _update_slot_visual(slot: Control, slot_data: Dictionary) -> void:
-	var icon = slot.get_node("Icon")
-	var count_label = slot.get_node("Count")
+	# Icon and Count live inside the slot's Content VBox, not directly under it:
+	# "slot.get_node('Icon')" raised "Node not found" and no slot ever drew.
+	var icon: TextureRect = slot.get_node_or_null("Content/Icon")
+	var count_label: Label = slot.get_node_or_null("Content/Count")
+	if icon == null or count_label == null:
+		return
 
 	if slot_data.item:
 		if slot_data.item.icon:
@@ -184,11 +194,11 @@ func _update_slot_visual(slot: Control, slot_data: Dictionary) -> void:
 
 		# Rarity border
 		var rarity_colors = {
-			Inventory.Rarity.COMMON: Color(0.7, 0.7, 0.7, 1),
-			Inventory.Rarity.UNCOMMON: Color(0.1, 0.8, 0.1, 1),
-			Inventory.Rarity.RARE: Color(0.1, 0.5, 1.0, 1),
-			Inventory.Rarity.EPIC: Color(0.7, 0.2, 1.0, 1),
-			Inventory.Rarity.LEGENDARY: Color(1.0, 0.7, 0.1, 1)
+			ItemData.Rarity.COMMON: Color(0.7, 0.7, 0.7, 1),
+			ItemData.Rarity.UNCOMMON: Color(0.1, 0.8, 0.1, 1),
+			ItemData.Rarity.RARE: Color(0.1, 0.5, 1.0, 1),
+			ItemData.Rarity.EPIC: Color(0.7, 0.2, 1.0, 1),
+			ItemData.Rarity.LEGENDARY: Color(1.0, 0.7, 0.1, 1)
 		}
 		var border_color = rarity_colors.get(slot_data.item.rarity, Color(1, 1, 1, 1))
 		slot.add_theme_color_override("border_color", border_color)
@@ -203,14 +213,17 @@ func _update_slot_visual(slot: Control, slot_data: Dictionary) -> void:
 		count_label.visible = false
 		slot.add_theme_color_override("border_color", Color(0.3, 0.3, 0.3, 1))
 
-func _update_weight_bar() -> void:
+## Receives (current, max) from Inventory.weight_changed; both are re-read from the
+## inventory, so the parameters are only there to match the signal (the old
+## zero-argument signature raised "Method expected 0 argument(s), but called with 2").
+func _update_weight_bar(_current: float = 0.0, _max: float = 0.0) -> void:
 	if not _inventory or not weight_bar or not weight_label:
 		return
 	var current = _inventory.get_current_weight()
 	var max_w = _inventory.max_weight
 	weight_bar.max_value = max_w
 	weight_bar.value = current
-	var pct = (current / max_w * 100) if max_w > 0 else 0
+	var pct = (current / max_w * 100.0) if max_w > 0 else 0.0
 	weight_label.text = "%.1f / %.1f kg (%.0f%%)" % [current, max_w, pct]
 	# Color coding
 	if pct >= 90:
@@ -228,19 +241,19 @@ func _update_slot_count() -> void:
 
 func _get_type_fallback_icon(item_type: int) -> Texture2D:
 	# Create procedural icon based on type
-	var img = Image.create(SLOT_SIZE - 8, SLOT_SIZE - 8, false, Image.FORMAT_RGBA8)
+	var img = Image.create_empty(SLOT_SIZE - 8, SLOT_SIZE - 8, false, Image.FORMAT_RGBA8)
 	var colors = {
-		Inventory.ItemType.FOOD: Color(0.8, 0.4, 0.1, 1),
-		Inventory.ItemType.WATER: Color(0.2, 0.6, 1.0, 1),
-		Inventory.ItemType.MEDICINE: Color(1.0, 0.2, 0.2, 1),
-		Inventory.ItemType.COMPONENT: Color(0.6, 0.6, 0.7, 1),
-		Inventory.ItemType.TOOL: Color(0.7, 0.7, 0.3, 1),
-		Inventory.ItemType.WEAPON: Color(0.5, 0.2, 0.2, 1),
-		Inventory.ItemType.KEY: Color(1.0, 0.8, 0.1, 1),
-		Inventory.ItemType.DATA_DISK: Color(0.2, 0.8, 0.8, 1),
-		Inventory.ItemType.AMMO: Color(0.8, 0.3, 0.3, 1),
-		Inventory.ItemType.FILTER: Color(0.3, 0.5, 0.3, 1),
-		Inventory.ItemType.BATTERY: Color(1.0, 0.9, 0.1, 1)
+		ItemData.ItemType.FOOD: Color(0.8, 0.4, 0.1, 1),
+		ItemData.ItemType.WATER: Color(0.2, 0.6, 1.0, 1),
+		ItemData.ItemType.MEDICINE: Color(1.0, 0.2, 0.2, 1),
+		ItemData.ItemType.COMPONENT: Color(0.6, 0.6, 0.7, 1),
+		ItemData.ItemType.TOOL: Color(0.7, 0.7, 0.3, 1),
+		ItemData.ItemType.WEAPON: Color(0.5, 0.2, 0.2, 1),
+		ItemData.ItemType.KEY: Color(1.0, 0.8, 0.1, 1),
+		ItemData.ItemType.DATA_DISK: Color(0.2, 0.8, 0.8, 1),
+		ItemData.ItemType.AMMO: Color(0.8, 0.3, 0.3, 1),
+		ItemData.ItemType.FILTER: Color(0.3, 0.5, 0.3, 1),
+		ItemData.ItemType.BATTERY: Color(1.0, 0.9, 0.1, 1)
 	}
 	var col = colors.get(item_type, Color(0.5, 0.5, 0.5, 1))
 	img.fill(col)
@@ -308,7 +321,7 @@ func _on_slot_click(slot_index: int) -> void:
 		context_menu.set_item_disabled(2, slot_data.count <= 1)  # Split
 		context_menu.set_item_disabled(3, false)  # Inspect
 		context_menu.set_item_disabled(4, false)  # Destroy
-		context_menu.popup_()
+		context_menu.popup()  # Godot 4: popup_() no longer exists
 
 func _on_slot_right_click(slot_index: int, pos: Vector2) -> void:
 	_on_slot_click(slot_index)
@@ -365,7 +378,7 @@ func _show_tooltip() -> void:
 	for stat in stats:
 		var label = Label.new()
 		label.text = stat
-		label.theme_override_font_sizes = {"font_size": 13}
+		label.add_theme_font_size_override("font_size", 13)
 		label.add_theme_color_override("font_color", Color(0.8, 0.8, 0.8, 1))
 		tooltip_stats.add_child(label)
 
@@ -415,7 +428,7 @@ func _tooltip_use_item(slot_index: int) -> void:
 	_hide_tooltip()
 
 func _tooltip_split_stack(slot_index: int) -> void:
-	# TODO: Implement stack splitting dialog
+	_show_split_stack_dialog(slot_index)
 	_hide_tooltip()
 
 func _tooltip_drop_item(slot_index: int) -> void:
@@ -446,11 +459,9 @@ func _on_context_menu_item(item_id: int) -> void:
 				drop_pos.y += 1
 				_inventory.drop_item(slot_index, drop_pos)
 		2:  # Split Stack
-			# TODO
-			pass
+			_show_split_stack_dialog(slot_index)
 		3:  # Inspect
-			# TODO: Open inspect UI
-			pass
+			_show_inspect_dialog(slot_index)
 		4:  # Destroy
 			_inventory.remove_from_slot(slot_index, slot_data.count)
 			EventBus.emit_signal("play_sfx", "destroy_item", Vector3.ZERO)
@@ -526,7 +537,163 @@ func _on_sort_changed(index: int) -> void:
 	var sort_mode = sort_dropdown.get_item_metadata(index)
 	_inventory.sort(sort_mode)
 
+func _input(event: InputEvent) -> void:
+	# While the inventory is open the tree is PAUSED, so the player cannot read
+	# input any more: the screen has to close itself (process_mode = ALWAYS).
+	if not visible:
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_TAB or event.keycode == KEY_ESCAPE:
+			close_screen()
+			get_viewport().set_input_as_handled()
+
+## Hides the screen and lifts the pause it was opened with.
+func close_screen() -> void:
+	visible = false
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	get_tree().paused = false
+	EventBus.emit_signal("inventory_closed")
+
 func _process(delta: float) -> void:
 	# Update tooltip position if visible
 	if tooltip_panel and tooltip_panel.visible:
 		tooltip_panel.global_position = get_viewport().get_mouse_position() + Vector2(16, 16)
+
+# ===== DIALOGS =====
+func _show_split_stack_dialog(slot_index: int) -> void:
+	if not _inventory:
+		return
+	var slot_data = _inventory.get_slot(slot_index)
+	if not slot_data.item or slot_data.count <= 1:
+		return
+
+	# Create dialog
+	var dialog = AcceptDialog.new()
+	dialog.title = "Split Stack: %s" % slot_data.item.display_name
+	dialog.ok_button_text = "Split"
+	dialog.cancel_button_text = "Cancel"
+	dialog.min_size = Vector2(300, 150)
+
+	var vbox = VBoxContainer.new()
+	dialog.add_child(vbox)
+
+	var info_label = Label.new()
+	info_label.text = "Total: %d (max stack: %d)" % [slot_data.count, slot_data.item.max_stack]
+	vbox.add_child(info_label)
+
+	var hbox = HBoxContainer.new()
+	vbox.add_child(hbox)
+
+	var count_label = Label.new()
+	count_label.text = "Amount to split:"
+	hbox.add_child(count_label)
+
+	var spin_box = SpinBox.new()
+	spin_box.min_value = 1
+	spin_box.max_value = slot_data.count - 1
+	spin_box.value = slot_data.count / 2
+	spin_box.step = 1
+	hbox.add_child(spin_box)
+
+	var error_label = Label.new()
+	error_label.add_theme_color_override("font_color", Color(1, 0.3, 0.3, 1))
+	error_label.visible = false
+	vbox.add_child(error_label)
+
+	dialog.confirmed.connect(_on_split_confirmed.bind(slot_index, spin_box, error_label, dialog))
+	dialog.popup_centered()
+
+func _on_split_confirmed(slot_index: int, spin_box: SpinBox, error_label: Label, dialog: AcceptDialog) -> void:
+	var amount = int(spin_box.value)
+	if amount <= 0 or amount >= _inventory.get_slot(slot_index).count:
+		error_label.text = "Invalid amount"
+		error_label.visible = true
+		return
+
+	# Find first free slot
+	var target_slot = -1
+	for i in range(_inventory.max_slots):
+		var slot = _inventory.get_slot(i)
+		if not slot.item:
+			target_slot = i
+			break
+
+	if target_slot < 0:
+		error_label.text = "No free slots"
+		error_label.visible = true
+		return
+
+	if _inventory.move_item(slot_index, target_slot, amount):
+		dialog.queue_free()
+	else:
+		error_label.text = "Failed to split"
+		error_label.visible = true
+
+func _show_inspect_dialog(slot_index: int) -> void:
+	if not _inventory:
+		return
+	var slot_data = _inventory.get_slot(slot_index)
+	if not slot_data.item:
+		return
+
+	# Create inspect dialog using AcceptDialog with custom content
+	var dialog = AcceptDialog.new()
+	dialog.title = "Inspect: %s" % slot_data.item.display_name
+	dialog.min_size = Vector2(600, 400)
+	dialog.hide_ok_button = true  # We'll add our own close button
+
+	var vbox = VBoxContainer.new()
+	vbox.custom_minimum_size = Vector2(580, 380)
+	dialog.add_child(vbox)
+
+	# Item icon
+	var icon = TextureRect.new()
+	icon.custom_minimum_size = Vector2(128, 128)
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	if slot_data.item.icon:
+		icon.texture = slot_data.item.icon
+	vbox.add_child(icon)
+
+	# Name and type
+	var name_label = Label.new()
+	name_label.text = slot_data.item.display_name
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_label.add_theme_font_size_override("font_size", 24)
+	vbox.add_child(name_label)
+
+	var type_label = Label.new()
+	type_label.text = "Type: %s | Rarity: %s | Weight: %.2f kg" % [
+		ItemData.ItemType.keys()[slot_data.item.item_type],
+		ItemData.Rarity.keys()[slot_data.item.rarity],
+		slot_data.item.weight
+	]
+	type_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	type_label.add_theme_color_override("font_color", Color(0.8, 0.8, 0.8, 1))
+	vbox.add_child(type_label)
+
+	# Description
+	var desc_label = Label.new()
+	desc_label.text = slot_data.item.description
+	desc_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc_label.custom_minimum_size = Vector2(500, 0)
+	vbox.add_child(desc_label)
+
+	# Lore text for data disks
+	if slot_data.item.item_type == ItemData.ItemType.DATA_DISK and slot_data.item.has_method("get_lore_text"):
+		var lore_label = Label.new()
+		lore_label.text = slot_data.item.get_lore_text()
+		lore_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lore_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lore_label.add_theme_font_size_override("font_size", 14)
+		lore_label.add_theme_color_override("font_color", Color(0.7, 0.9, 1.0, 1))
+		lore_label.custom_minimum_size = Vector2(500, 0)
+		vbox.add_child(lore_label)
+
+	# Close button
+	var close_btn = Button.new()
+	close_btn.text = "Close"
+	close_btn.custom_minimum_size = Vector2(100, 40)
+	close_btn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	close_btn.pressed.connect(dialog.queue_free.bind())
+	vbox.add_child(close_btn)

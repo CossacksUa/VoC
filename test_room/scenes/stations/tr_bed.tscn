@@ -1,0 +1,56 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://test_room/scripts/tr_bed.gd" id="1_bed"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_bed"]
+size = Vector3(2.2, 0.7, 1.1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_wood"]
+albedo_color = Color(0.32, 0.22, 0.14, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="Mat_sheet"]
+albedo_color = Color(0.62, 0.64, 0.58, 1)
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="Mat_pillow"]
+albedo_color = Color(0.8, 0.8, 0.76, 1)
+roughness = 0.98
+
+[node name="TrBed" type="StaticBody3D"]
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("1_bed")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
+shape = SubResource("BoxShape3D_bed")
+
+[node name="Frame" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 0)
+size = Vector3(2.2, 0.3, 1.1)
+material = SubResource("Mat_wood")
+
+[node name="Mattress" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42, 0)
+size = Vector3(2, 0.26, 0.95)
+material = SubResource("Mat_sheet")
+
+[node name="Pillow" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.75, 0.62, 0)
+size = Vector3(0.5, 0.16, 0.7)
+material = SubResource("Mat_pillow")
+
+[node name="Headboard" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.13, 0.5, 0)
+size = Vector3(0.14, 1, 1.1)
+material = SubResource("Mat_wood")
+
+[node name="NameLabel" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, 0)
+pixel_size = 0.006
+billboard = 1
+no_depth_test = true
+modulate = Color(0.95, 0.95, 0.8, 1)
+text = "ЛІЖКО"
+font_size = 64

@@ -58,6 +58,14 @@ class_name PlayerStats
 		if old != sanity:
 			EventBus.emit_player_stat_change("sanity", old, sanity)
 
+@export var max_radiation: float = 100.0
+@export var radiation: float = 0.0:
+	set(value):
+		var old = radiation
+		radiation = clamp(value, 0.0, max_radiation)
+		if old != radiation:
+			EventBus.emit_player_stat_change("radiation", old, radiation)
+
 @export_group("Drain Rates (per in-game hour)")
 @export var hunger_drain_per_hour: float = 5.0
 @export var thirst_drain_per_hour: float = 8.0
@@ -131,3 +139,36 @@ func sleep_recover(hours: float) -> void:
 	sleep += hours * 15.0  # 15 per hour of sleep
 	if stress < stress_nightmare_threshold:
 		stress -= hours * 10.0  # stress recovery only if not too high
+
+## Item effects. Inventory.use_item() calls heal()/restore_sanity()/reduce_radiation();
+## those methods did not exist, so consuming a medkit or antipsychotics raised
+## "Invalid call. Nonexistent function" and the item was still consumed.
+func heal(amount: float) -> void:
+	health += amount
+
+func restore_sanity(amount: float) -> void:
+	sanity += amount
+
+func reduce_radiation(amount: float) -> void:
+	radiation = max(0.0, radiation - amount)
+
+## Save / load - GameManager calls both when saving or applying a save file.
+func get_save_data() -> Dictionary:
+	return {
+		"health": health,
+		"hunger": hunger,
+		"thirst": thirst,
+		"sleep": sleep,
+		"stress": stress,
+		"sanity": sanity,
+		"radiation": radiation
+	}
+
+func apply_save_data(data: Dictionary) -> void:
+	health = data.get("health", health)
+	hunger = data.get("hunger", hunger)
+	thirst = data.get("thirst", thirst)
+	sleep = data.get("sleep", sleep)
+	stress = data.get("stress", stress)
+	sanity = data.get("sanity", sanity)
+	radiation = data.get("radiation", radiation)

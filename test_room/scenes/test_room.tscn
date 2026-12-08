@@ -1,0 +1,40 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://test_room/scripts/tr_test_room.gd" id="1_room"]
+[ext_resource type="Script" path="res://test_room/scripts/tr_bus.gd" id="2_bus"]
+[ext_resource type="Script" path="res://test_room/scripts/tr_state.gd" id="3_state"]
+[ext_resource type="Script" path="res://test_room/scripts/tr_room_builder.gd" id="4_builder"]
+[ext_resource type="Script" path="res://test_room/ui/tr_hud.gd" id="5_hud"]
+[ext_resource type="Script" path="res://test_room/ui/tr_debug_panel.gd" id="6_debug"]
+[ext_resource type="PackedScene" path="res://test_room/scenes/player/tr_player.tscn" id="7_player"]
+[ext_resource type="PackedScene" path="res://test_room/scenes/stations/tr_bed.tscn" id="8_bed"]
+[ext_resource type="PackedScene" path="res://test_room/scenes/stations/tr_terminal.tscn" id="9_terminal"]
+
+[node name="TestRoom" type="Node3D"]
+script = ExtResource("1_room")
+
+[node name="TrBus" type="Node" parent="."]
+script = ExtResource("2_bus")
+
+[node name="TrState" type="Node" parent="."]
+script = ExtResource("3_state")
+
+[node name="Room" type="Node3D" parent="."]
+script = ExtResource("4_builder")
+
+[node name="Player" parent="." instance=ExtResource("7_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 3.5)
+
+[node name="Stations" type="Node3D" parent="."]
+
+[node name="TrBed" parent="Stations" instance=ExtResource("8_bed")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, -6.5)
+
+[node name="TrTerminal" parent="Stations" instance=ExtResource("9_terminal")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 6.5)
+
+[node name="HUD" type="CanvasLayer" parent="."]
+script = ExtResource("5_hud")
+
+[node name="DebugPanel" type="CanvasLayer" parent="."]
+script = ExtResource("6_debug")

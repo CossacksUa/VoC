@@ -132,7 +132,7 @@ func get_slot(slot_index: int) -> Dictionary:
 
 ## Get all occupied slots
 func get_occupied_slots() -> Array[Dictionary]:
-	var result = []
+	var result: Array[Dictionary] = []
 	for i in range(max_slots):
 		if _slots[i].item:
 			result.append(_slots[i].duplicate())
@@ -257,22 +257,33 @@ func swap_items(index_a: int, index_b: int) -> bool:
 	return true
 
 ## Sort inventory
-func sort(sort_mode_override: SortMode = -1) -> void:
-	var mode = sort_mode_override if sort_mode_override >= 0 else sort_mode
+func sort(sort_mode_override: int = -1) -> void:
+	var mode = sort_mode
+	if sort_mode_override >= 0:
+		# Map int to SortMode enum values (0=NAME, 1=TYPE, 2=RARITY, 3=WEIGHT, 4=VALUE, 5=NEWEST)
+		match sort_mode_override:
+			0: mode = SortMode.NAME
+			1: mode = SortMode.TYPE
+			2: mode = SortMode.RARITY
+			3: mode = SortMode.WEIGHT
+			4: mode = SortMode.VALUE
+			5: mode = SortMode.NEWEST
+			_: mode = sort_mode
 
 	var occupied = get_occupied_slots()
 
+	# Use enum values directly in match (works inside the class)
 	match mode:
 		SortMode.NAME:
-			occupied.sort_custom(self, "_sort_by_name")
+			occupied.sort_custom(_sort_by_name)
 		SortMode.TYPE:
-			occupied.sort_custom(self, "_sort_by_type")
+			occupied.sort_custom(_sort_by_type)
 		SortMode.RARITY:
-			occupied.sort_custom(self, "_sort_by_rarity")
+			occupied.sort_custom(_sort_by_rarity)
 		SortMode.WEIGHT:
-			occupied.sort_custom(self, "_sort_by_weight")
+			occupied.sort_custom(_sort_by_weight)
 		SortMode.VALUE:
-			occupied.sort_custom(self, "_sort_by_value")
+			occupied.sort_custom(_sort_by_value)
 		SortMode.NEWEST:
 			# Keep as-is (newest at end)
 			pass
@@ -289,36 +300,43 @@ func sort(sort_mode_override: SortMode = -1) -> void:
 
 	inventory_changed.emit()
 
-func _sort_by_name(a: Dictionary, b: Dictionary) -> int:
-	return a.item.display_name.compare_to(b.item.display_name)
+# Array.sort_custom() wants a BOOL comparator in Godot 4 ("true = a before b").
+# These used to return -1/0/1 (Godot 3 style), which was silently read as "true"
+# for every non-zero result, so the sorted order was arbitrary.
+func _sort_by_name(a: Dictionary, b: Dictionary) -> bool:
+	return _name_less(a.item.display_name, b.item.display_name)
 
-func _sort_by_type(a: Dictionary, b: Dictionary) -> int:
-	var type_a = a.item.item_type
-	var type_b = b.item.item_type
+func _sort_by_type(a: Dictionary, b: Dictionary) -> bool:
+	var type_a: int = a.item.item_type
+	var type_b: int = b.item.item_type
 	if type_a == type_b:
-		return a.item.display_name.compare_to(b.item.display_name)
-	return type_a - type_b
+		return _name_less(a.item.display_name, b.item.display_name)
+	return type_a < type_b
 
-func _sort_by_rarity(a: Dictionary, b: Dictionary) -> int:
-	var rar_a = a.item.rarity
-	var rar_b = b.item.rarity
+func _sort_by_rarity(a: Dictionary, b: Dictionary) -> bool:
+	var rar_a: int = a.item.rarity
+	var rar_b: int = b.item.rarity
 	if rar_a == rar_b:
-		return a.item.display_name.compare_to(b.item.display_name)
-	return rar_b - rar_a  # Higher rarity first
+		return _name_less(a.item.display_name, b.item.display_name)
+	return rar_a > rar_b  # Higher rarity first
 
-func _sort_by_weight(a: Dictionary, b: Dictionary) -> int:
-	var w_a = a.item.get_weight_total(a.count)
-	var w_b = b.item.get_weight_total(b.count)
-	if w_a == w_b:
-		return a.item.display_name.compare_to(b.item.display_name)
-	return 1 if w_a > w_b else -1  # Heavier first
+func _sort_by_weight(a: Dictionary, b: Dictionary) -> bool:
+	var w_a: float = a.item.get_weight_total(a.count)
+	var w_b: float = b.item.get_weight_total(b.count)
+	if is_equal_approx(w_a, w_b):
+		return _name_less(a.item.display_name, b.item.display_name)
+	return w_a > w_b  # Heavier first
 
-func _sort_by_value(a: Dictionary, b: Dictionary) -> int:
-	var v_a = a.item.value * a.count
-	var v_b = b.item.value * b.count
+func _sort_by_value(a: Dictionary, b: Dictionary) -> bool:
+	var v_a: int = a.item.value * a.count
+	var v_b: int = b.item.value * b.count
 	if v_a == v_b:
-		return a.item.display_name.compare_to(b.item.display_name)
-	return 1 if v_a > v_b else -1  # More valuable first
+		return _name_less(a.item.display_name, b.item.display_name)
+	return v_a > v_b  # More valuable first
+
+## String.compare_to() is Godot 3; Godot 4 compares strings with < / >.
+static func _name_less(a: String, b: String) -> bool:
+	return a < b
 
 ## Use/consume item from slot
 func use_item(slot_index: int, user: Node = null) -> bool:
@@ -368,9 +386,14 @@ func drop_item(slot_index: int, position: Vector3, rotation: Vector3 = Vector3.Z
 	var pickup = pickup_scene.instantiate()
 	if pickup:
 		pickup.item_data = slot.item
-		pickup.global_position = position
+		# A Resource has no get_tree(): reach the scene tree through Engine.
+		var tree := Engine.get_main_loop() as SceneTree
+		var scene_root: Node = tree.current_scene if tree != null else null
+		if scene_root == null:
+			return false
+		scene_root.add_child(pickup)       # add first: a node outside the tree
+		pickup.global_position = position  # ignores global_position/global_rotation
 		pickup.global_rotation = rotation
-		get_tree().current_scene.add_child(pickup)
 
 	remove_from_slot(slot_index, 1)
 	EventBus.emit_signal("play_sfx", "drop_item", position)

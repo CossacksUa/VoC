@@ -1,0 +1,60 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://test_room/scripts/tr_terminal.gd" id="1_terminal"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_terminal"]
+size = Vector3(1.8, 0.9, 1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_desk"]
+albedo_color = Color(0.3, 0.31, 0.34, 1)
+roughness = 0.75
+
+[sub_resource type="StandardMaterial3D" id="Mat_body"]
+albedo_color = Color(0.13, 0.14, 0.16, 1)
+metallic = 0.6
+roughness = 0.35
+
+[sub_resource type="StandardMaterial3D" id="Mat_screen"]
+albedo_color = Color(0.03, 0.14, 0.06, 1)
+emission_enabled = true
+emission = Color(0.12, 0.85, 0.4, 1)
+emission_energy_multiplier = 1.6
+
+[node name="TrTerminal" type="StaticBody3D"]
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("1_terminal")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+shape = SubResource("BoxShape3D_terminal")
+
+[node name="Desk" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+size = Vector3(1.8, 0.9, 1)
+material = SubResource("Mat_desk")
+
+[node name="Body" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, -0.18)
+size = Vector3(0.95, 0.8, 0.5)
+material = SubResource("Mat_body")
+
+[node name="Screen" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, -0.46)
+size = Vector3(0.75, 0.55, 0.06)
+material = SubResource("Mat_screen")
+
+[node name="ScreenLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, -0.9)
+light_color = Color(0.2, 1, 0.5, 1)
+light_energy = 1.6
+omni_range = 4.0
+
+[node name="NameLabel" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, -0.18)
+pixel_size = 0.006
+billboard = 1
+no_depth_test = true
+modulate = Color(0.75, 1, 0.85, 1)
+text = "ТЕРМІНАЛ"
+font_size = 64

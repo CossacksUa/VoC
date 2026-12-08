@@ -119,13 +119,14 @@ func _update_visual_state() -> void:
 			if indicator and indicator.material:
 				var mat = indicator.material.duplicate() as StandardMaterial3D
 				mat.albedo_color = Color.GREEN if is_online else Color.RED
-				mat.emission_color = mat.albedo_color * 0.5
+				mat.emission = mat.albedo_color * 0.5  # was emission_color (Godot 3)
 				mat.emission_enabled = true
 				indicator.material = mat
 
 			if label:
-				label.label_text = "%s: %s" % [module_name.to_upper(), "ONLINE" if is_online else "OFFLINE"]
-				label.label_color = Color.WHITE if is_online else Color.RED
+				# Label3D has no label_text/label_color: it is text()/modulate().
+				label.text = "%s: %s" % [module_name.to_upper(), "ONLINE" if is_online else "OFFLINE"]
+				label.modulate = Color.WHITE if is_online else Color.RED
 
 			if not is_online:
 				all_online = false

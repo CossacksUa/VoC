@@ -1,18 +1,26 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://_Scripts/UI/TerminalSystem.gd" id="1_0"]
 [ext_resource type="Shader" path="res://_Art/_Materials/CRTShader.gdshader" id="2_0"]
 
+[sub_resource type="BoxShape3D" id="BoxShape3D_terminal"]
+size = Vector3(0.8, 1.2, 0.5)
+
 [node name="Terminal" type="StaticBody3D"]
 collision_layer = 1
 collision_mask = 1
+script = ExtResource("1_0")
 
 [node name="TerminalMesh" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
 
 [node name="Screen" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0.255)
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.26)
 
-[node name="TerminalUI" type="CanvasLayer" parent="Screen"]
+[node name="TerminalUI" type="CanvasLayer" parent="."]
+unique_name_in_owner = true
+visible = false
 layer = 1
 follow_viewport_enabled = true
 
@@ -23,11 +31,15 @@ offset_top = 10.0
 offset_right = -10.0
 offset_bottom = -10.0
 
-[node name="Background" type="Panel" parent="TerminalControl"]
-name = "Background"
+[node name="Background" type="Panel" parent="TerminalUI/TerminalControl"]
+anchors_preset = 15
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
 
-[node name="OutputLabel" type="RichTextLabel" parent="TerminalControl"]
-name = "OutputLabel"
+[node name="OutputLabel" type="RichTextLabel" parent="TerminalUI/TerminalControl"]
+unique_name_in_owner = true
 anchors_preset = 15
 offset_left = 8.0
 offset_top = 8.0
@@ -42,22 +54,25 @@ theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 1
 custom_minimum_size = Vector2(0, 300)
 
-[node name="InputContainer" type="HBoxContainer" parent="TerminalControl"]
+[node name="InputContainer" type="HBoxContainer" parent="TerminalUI/TerminalControl"]
 anchors_preset = 8
 offset_left = 8.0
 offset_top = -36.0
 offset_right = -8.0
 offset_bottom = -8.0
 
-[node name="PromptLabel" type="Label" parent="InputContainer"]
-name = "PromptLabel"
+[node name="PromptLabel" type="Label" parent="TerminalUI/TerminalControl/InputContainer"]
+unique_name_in_owner = true
 text = "root@vostok-7:~$ "
 theme_override_font_sizes/normal_font_size = 14
 theme_override_colors/font_color = Color(0.0, 1.0, 0.4, 1)
 
-[node name="InputLine" type="LineEdit" parent="InputContainer"]
-name = "InputLine"
+[node name="InputLine" type="LineEdit" parent="TerminalUI/TerminalControl/InputContainer"]
+unique_name_in_owner = true
 theme_override_font_sizes/normal_font_size = 14
 theme_override_colors/font_color = Color(0.7, 1.0, 0.7, 1)
 theme_override_colors/caret_color = Color(0.0, 1.0, 0.4, 1)
 theme_override_colors/selection_color = Color(0.0, 0.5, 0.2, 1)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("BoxShape3D_terminal")

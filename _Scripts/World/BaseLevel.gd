@@ -31,12 +31,16 @@ func _ready() -> void:
 	_spawn_player()
 
 func _spawn_player() -> void:
+	print("BaseLevel: _spawn_player() called")
 	var player_script = preload("res://_Scripts/Player/PlayerController.gd")
+	print("BaseLevel: player_script = ", player_script)
 	if player_script:
 		var player = player_script.new()
+		print("BaseLevel: player = ", player)
 		player.name = "Player"
 		player.position = Vector3(0, 2, 0)  # Use local position to avoid "not in tree" warning
 		add_child(player)
+		print("BaseLevel: player added as child")
 
 		# PlayerController._setup_camera() creates camera if missing
 		# PlayerController._setup_collision() creates collision if missing
@@ -47,10 +51,13 @@ func _spawn_player() -> void:
 		if gm:
 			gm.player_node = player
 
-		# Create player stats if not exists
-		if not gm.player_stats:
-			gm.player_stats = preload("res://_Scripts/Player/PlayerStats.gd").new()
-			player.player_stats = gm.player_stats
+		# Share ONE PlayerStats instance between the player and GameManager, so item
+		# effects (heal/food/water) change the very stats the terminal prints.
+		var stats: PlayerStats = gm.player_stats
+		if stats == null:
+			stats = preload("res://_Scripts/Player/PlayerStats.gd").new()
+			gm.player_stats = stats
+		player.player_stats = stats
 
 func _setup_ground_collision(ground_shape: CollisionShape3D) -> void:
 	if ground_shape:
@@ -106,9 +113,13 @@ func _setup_building_materials() -> void:
 					child.material = table_mat
 
 func _apply_time_of_day() -> void:
-	if environment and environment.environment:
-		var env = time_of_day.get_environment()
-		environment.environment = env
+	# The WorldEnvironment node in Base.tscn ships with an EMPTY environment slot,
+	# so the old guard ("if environment and environment.environment") was never
+	# true: the sky, ambient light, fog and tonemap were never applied and the
+	# level rendered as an unlit grey void.
+	if environment == null or time_of_day == null:
+		return
+	environment.environment = time_of_day.get_environment()
 
 func _spawn_test_items() -> void:
 	var test_items_node = get_node_or_null("TestItems")
@@ -132,10 +143,10 @@ func _spawn_test_items() -> void:
 	]
 
 	for item_info in test_items:
-		var item_data = item_db.create_item_instance(item_info.item_id)
+		var item_data: ItemData = item_db.create_item_instance(item_info.item_id)
 		if item_data:
-			var pickup_scene = preload("res://_Art/_Prefabs/ItemPickup.tscn")
-			var pickup = pickup_scene.instantiate()
+			var pickup_scene: PackedScene = preload("res://_Art/_Prefabs/ItemPickup.tscn")
+			var pickup: Node3D = pickup_scene.instantiate()
 			pickup.item_data = item_data
-			pickup.global_position = item_info.pos
-			test_items_node.add_child(pickup)
+			test_items_node.add_child(pickup)       # add_first: global_position on
+			pickup.global_position = item_info.pos  # a node outside the tree is ignored

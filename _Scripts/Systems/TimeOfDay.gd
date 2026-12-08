@@ -40,34 +40,53 @@ func _init() -> void:
 	pass
 
 func get_environment() -> Environment:
-	var env = Environment.new()
+	# Godot 4 API. The previous version was Godot 3 syntax: it crashed on the very
+	# first line (Sky has no "mode" property in Godot 4 - the sky look comes from
+	# its MATERIAL), so this function always returned null and Base.tscn ended up
+	# rendering with Godot's default fallback environment (a flat, unlit, grey world).
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = 0.6
+
 	# Sky
-	var sky = Sky.new()
-	sky.mode = 1  # Sky.MODE_PROCEDURAL
-	sky.procedural_sky_energy_multiplier = 1.0
+	var sky := Sky.new()
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = sky_day
+	sky_mat.sky_horizon_color = sky_day.lightened(0.15)
+	sky_mat.ground_bottom_color = sky_night
+	sky_mat.ground_horizon_color = sky_dawn
+	sky_mat.sky_energy_multiplier = 1.0
+	sky_mat.sun_angle_max = 12.0
+	sky.sky_material = sky_mat
 	env.sky = sky
 
-	# Fog
-	env.fog.enabled = true
-	env.fog.height_enabled = true
-	env.fog.height_min = -10.0
-	env.fog.height_max = 50.0
-	env.fog.height_curve = Curve.new()
+	# Fog (flat properties in Godot 4: there is no "env.fog" sub-resource)
+	env.fog_enabled = true
+	env.fog_light_color = fog_day
+	env.fog_light_energy = 1.0
+	env.fog_density = fog_density_day
+	env.fog_height = 0.0
+	env.fog_height_density = 0.05
+	env.fog_sky_affect = 1.0
 
-	# Tonemap
-	env.adjustment.enabled = true
-	env.adjustment.contrast = 1.1
-	env.adjustment.saturation = 0.9
+	# Tonemap / colour grading
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.1
+	env.adjustment_saturation = 0.9
 
-	# Bloom
-	env.bloom.enabled = true
-	env.bloom.intensity = 0.1
-	env.bloom.threshold = 1.0
+	# Glow (called "Bloom" in Godot 3)
+	env.glow_enabled = true
+	env.glow_intensity = 0.1
+	env.glow_hdr_threshold = 1.0
+	env.glow_bloom = 0.05
 
-	# Volumetric Fog
-	env.volumetric_fog.enabled = true
-	env.volumetric_fog.emission = 0.1
-	env.volumetric_fog.density = 0.5
+	# Volumetric fog: density 0.5 was "milk" (visibility 22% at 3 m), 0.005 is haze.
+	env.volumetric_fog_enabled = true
+	env.volumetric_fog_density = 0.005
+	env.volumetric_fog_emission = Color(0.1, 0.1, 0.1, 1.0)
+
 	return env
 
 func get_phase(hour: float) -> String:

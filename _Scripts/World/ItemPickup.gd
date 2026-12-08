@@ -10,10 +10,12 @@ class_name ItemPickup
 @export var rotation_speed: float = 0.5
 @export var auto_pickup: bool = false
 
-@onready var mesh_instance: MeshInstance3D = %MeshInstance
-@onready var interaction_area: Area3D = %InteractionArea
-@onready var collision_shape: CollisionShape3D = %CollisionShape
-@onready var label: Label3D = %Label
+# Plain node paths: ItemPickup.tscn has no unique names (%Name) set up, so the
+# old "%MeshInstance" references raised "Node not found" and crashed _setup_visuals().
+@onready var mesh_instance: MeshInstance3D = $MeshInstance
+@onready var interaction_area: Area3D = $InteractionArea
+@onready var collision_shape: CollisionShape3D = $InteractionArea/CollisionShape
+@onready var label: Label3D = $Label
 
 var _original_y: float = 0.0
 var _bob_timer: float = 0.0
@@ -60,16 +62,19 @@ func _setup_visuals() -> void:
 			label.text = item_data.display_name
 			label.visible = false  # Show only when near
 
-		# Scale based on item type
+		# Scale the VISUAL, not the body: Jolt rejects non-uniform scale on collision
+		# shapes ("a scale of (0.4, 0.6, 0.4) is not supported by Jolt"), so scaling
+		# the whole pickup distorted its interaction area.
+		var item_scale := Vector3(0.6, 0.6, 0.6)
 		match item_data.item_type:
 			ItemData.ItemType.FOOD:
-				scale = Vector3(0.5, 0.5, 0.5)
+				item_scale = Vector3(0.5, 0.5, 0.5)
 			ItemData.ItemType.WATER:
-				scale = Vector3(0.4, 0.6, 0.4)
+				item_scale = Vector3(0.4, 0.6, 0.4)
 			ItemData.ItemType.DATA_DISK:
-				scale = Vector3(0.3, 0.1, 0.3)
-			_:
-				scale = Vector3(0.6, 0.6, 0.6)
+				item_scale = Vector3(0.3, 0.1, 0.3)
+		if mesh_instance:
+			mesh_instance.scale = item_scale
 
 func _setup_interaction() -> void:
 	if not interaction_area:
@@ -108,8 +113,12 @@ func _process(delta: float) -> void:
 func _on_body_entered(body: Node3D) -> void:
 	if body.is_in_group("player"):
 		_is_player_near = true
-		var count_text = " x%{count}" % {"count": 1} if item_data.max_stack > 1 else ""
-		EventBus.emit_signal("interaction_available", self, "[E] Pick up %{name}%{count}" % {"name": item_data.display_name, "count": count_text})
+		if item_data == null:
+			return
+		# "%{name}" is not a valid format string (Godot uses %s / %(name)s):
+		# it printed "String formatting error" and no prompt at all.
+		var count_text := " x1" if item_data.max_stack > 1 else ""
+		EventBus.emit_signal("interaction_available", self, "[E] Pick up %s%s" % [item_data.display_name, count_text])
 
 		if auto_pickup:
 			_try_pickup(body)
@@ -157,10 +166,14 @@ func get_save_data() -> Dictionary:
 		"rotation": global_rotation
 	}
 
-func spawn_item(item_data: ItemData, position: Vector3, rotation: Vector3 = Vector3.ZERO) -> ItemPickup:
-	var pickup = ItemPickup.new()
-	pickup.item_data = item_data
-	pickup.global_position = position
-	pickup.global_rotation = rotation
-	get_tree().current_scene.add_child(pickup)
+func spawn_item(data: ItemData, pos: Vector3, rot: Vector3 = Vector3.ZERO) -> ItemPickup:
+	# ItemPickup.new() has no MeshInstance/Label children: instance the prefab.
+	var scene_root: Node = get_tree().current_scene if is_inside_tree() else null
+	if scene_root == null or data == null:
+		return null
+	var pickup: ItemPickup = (preload("res://_Art/_Prefabs/ItemPickup.tscn") as PackedScene).instantiate()
+	pickup.item_data = data
+	scene_root.add_child(pickup)   # add first: an out-of-tree node ignores
+	pickup.global_position = pos  # global_position / global_rotation
+	pickup.global_rotation = rot
 	return pickup

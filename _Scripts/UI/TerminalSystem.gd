@@ -59,7 +59,7 @@ func _ready() -> void:
 		mat.albedo_color = Color(0.0, 0.1, 0.0, 1)
 		mat.roughness = 0.1
 		mat.emission_enabled = true
-		mat.emission_color = Color(0.0, 0.3, 0.0, 1)
+		mat.emission = Color(0.0, 0.3, 0.0, 1)  # "emission_color" does not exist in Godot 4
 		mat.emission_energy_multiplier = 0.5
 		screen_mesh.material_override = mat
 
@@ -98,7 +98,8 @@ func _setup_ui() -> void:
 
 	var background = get_node_or_null("TerminalUI/TerminalControl/Background")
 	if background:
-		background.theme_override_styles.panel = panel_style
+		# Godot 4: Control has no assignable theme_override_styles dictionary.
+		background.add_theme_stylebox_override("panel", panel_style)
 
 	var input_style = StyleBoxFlat.new()
 	input_style.bg_color = Color(0, 0, 0, 0)
@@ -123,9 +124,9 @@ func _setup_ui() -> void:
 
 	# Style input line
 	if input_line:
-		input_line.theme_override_styles.normal = input_style
-		input_line.theme_override_styles.focus = focus_style
-		input_line.theme_override_styles.read_only = input_style.duplicate()
+		input_line.add_theme_stylebox_override("normal", input_style)
+		input_line.add_theme_stylebox_override("focus", focus_style)
+		input_line.add_theme_stylebox_override("read_only", input_style.duplicate())
 
 func _register_builtin_commands() -> void:
 	for cmd_name in BUILTIN_COMMANDS:
